@@ -1,0 +1,7 @@
+# Datasets: downloaded by download_data.py, too large for GitHub
+data/
+
+# Local Python environment and caches
+.venv/
+__pycache__/
+*.pyc
