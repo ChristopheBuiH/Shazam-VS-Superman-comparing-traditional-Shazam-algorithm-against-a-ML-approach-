@@ -1,4 +1,22 @@
 # Shazam-VS-Superman-comparing-traditional-Shazam-algorithm-against-a-ML-approach-
+---
+# Project Presentation
+
+The objective of this project is to compare 2 different methods used to identify a musical extract: the traditional
+method that has been used by Shazam (Wang, 2003) and a neural approach (self-supervised contrastive model)
+under simulated noisy conditions. While the traditional peak-based method is efficient and well-established, recent
+research has shown that a neural approach has significant robustness and flexibility (Chang et al., 2021) in regards to
+alterations on the audio extract. This highlights the relevance and the stakes of this topic in an industrial context
+(for instance PeakNetFP, Deezer, 2025). The task at hand is to build both systems and pit them against each other.
+
+
+
+
+
+
+
+
+---
 
 Implements section 2.5 of the report. Uses Python 3.13.
 
