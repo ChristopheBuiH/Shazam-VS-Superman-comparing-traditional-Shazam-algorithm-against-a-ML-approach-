@@ -32,9 +32,23 @@ python download_data.py    # FMA-small, FMA metadata and ESC-50 into data/ (abou
 python verify_data.py      # checks the contents, writes splits/fma_small_check.csv
 python make_splits.py      # writes the song and noise lists to splits/ (seed 6314)
 python segment_selector.py # prints a few clean/noisy training examples
+python duplicate_check.py  # flags duplicate releases among the 1,000 songs (duplicate_check/, figures/duplicate_check/)
+python duplicate_check.py --before-cleanup  # score histogram of the sample before the swaps
+python plots.py            # draws the front end step by step (figures/front_end/)
 ```
 
 `data/` is not in git (see `.gitignore`): run `download_data.py` to get it.
+
+Duplicates: `duplicate_check.py` lists suspicious pairs in `duplicate_check/flagged_pairs.csv`
+with the audio of each pair. After listening, write a `verdict` per pair: `same`, `partial`,
+`different` or `unsure` (rerunning the check keeps them). `make_splits.py` then swaps one track
+of every `same`/`partial`/`unsure` pair (the copy in train if the other is in val or eval) and
+every track by an artist in `EXCLUDED_ARTISTS` for the next unused track of the same genre,
+and logs the swaps in `splits/excluded.csv`. Rerun `duplicate_check.py` afterwards to check
+the replacements.
+
+`features.py` is the front end shared by both systems: 8 kHz audio -> Hamming-windowed
+STFT -> 256-band log-mel spectrogram (300-4000 Hz, 80 dB range), 256x32 for a 1 s segment.
 
 To use the selector in code:
 

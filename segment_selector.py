@@ -1,7 +1,10 @@
 """Random segment selector: generates the clean/noisy training examples on the fly.
 
-Each call picks a song, picks a random position, cuts a 1 second segment and mixes
-it with a random piece of noise at a random signal-to-noise ratio.
+Each call picks a song and a random 1.2 s window of it, then cuts two 1 second
+segments at independent random starts inside that window, as in Chang et al.
+(2021, section 3.2): the two are offset by up to +/-200 ms, so the model learns
+to match a query that is not aligned with the indexed segments. The second
+segment is mixed with a random piece of noise at a random signal-to-noise ratio.
 """
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,6 +20,7 @@ SPLITS_DIR = ROOT / "splits"
 
 SAMPLE_RATE = 8000
 SEGMENT_SAMPLES = SAMPLE_RATE  # 1 second
+WINDOW_SAMPLES = int(1.2 * SAMPLE_RATE)  # both segments of a pair start inside this window
 DEFAULT_SNR_RANGE_DB = (0.0, 10.0)
 # Only used to avoid silent pieces: the SNR of a silent segment is undefined and
 # many ESC-50 clips are padded with digital silence.
@@ -33,7 +37,8 @@ class Pair:
     clean: np.ndarray
     noisy: np.ndarray
     track_id: int
-    start_s: float
+    start_s: float  # of the clean segment
+    noisy_start_s: float  # of the segment under the noise, within 200 ms of start_s
     noise_file: str
     noise_start_s: float
     snr_db: float
@@ -69,26 +74,35 @@ class SegmentSelector:
             self._cache[relative_path] = load_audio(DATA_DIR / relative_path)
         return self._cache[relative_path]
 
-    def _random_segment(self, table):
-        """Pick a random row of table and a random non-silent segment of its audio."""
+    def _random_segments(self, table, starts_within):
+        """Pick a random row of table, a random window of its audio, and one
+        segment per draw of a start inside the first `starts_within` samples of
+        that window. Retries until no segment is silent.
+
+        Returns (row, absolute starts, segments).
+        """
+        window = starts_within + SEGMENT_SAMPLES
         for _ in range(MAX_ATTEMPTS):
             row = table.iloc[self.rng.integers(len(table))]
             audio = self._load(row["path"])
-            start = self.rng.integers(len(audio) - SEGMENT_SAMPLES + 1)
-            segment = audio[start : start + SEGMENT_SAMPLES]
-            if rms(segment) >= SILENCE_RMS:
-                return row, start, segment
+            window_start = self.rng.integers(len(audio) - window + 1)
+            starts = window_start + self.rng.integers(starts_within + 1, size=2)
+            segments = [audio[s : s + SEGMENT_SAMPLES] for s in starts]
+            if all(rms(segment) >= SILENCE_RMS for segment in segments):
+                return row, starts, segments
         raise RuntimeError(f"no non-silent segment found in {MAX_ATTEMPTS} attempts")
 
     def sample(self):
-        song, start, clean = self._random_segment(self.songs)
-        noise_row, noise_start, noise = self._random_segment(self.noises)
+        song, (start, noisy_start), (clean, shifted) = self._random_segments(
+            self.songs, WINDOW_SAMPLES - SEGMENT_SAMPLES)
+        noise_row, (noise_start, _), (noise, _) = self._random_segments(self.noises, 0)
         snr_db = float(self.rng.uniform(*self.snr_range_db))
         return Pair(
             clean=clean,
-            noisy=mix_at_snr(clean, noise, snr_db),
+            noisy=mix_at_snr(shifted, noise, snr_db),
             track_id=int(song["track_id"]),
             start_s=start / SAMPLE_RATE,
+            noisy_start_s=noisy_start / SAMPLE_RATE,
             noise_file=noise_row["filename"],
             noise_start_s=noise_start / SAMPLE_RATE,
             snr_db=snr_db,
@@ -99,6 +113,7 @@ if __name__ == "__main__":
     selector = SegmentSelector("train", seed=0)
     for _ in range(5):
         pair = selector.sample()
-        print(f"track {pair.track_id:6d} at {pair.start_s:6.2f} s | "
+        print(f"track {pair.track_id:6d} at {pair.start_s:6.2f} s, noisy copy offset "
+              f"{1000 * (pair.noisy_start_s - pair.start_s):+4.0f} ms | "
               f"{pair.noise_file} at {pair.noise_start_s:4.2f} s | SNR {pair.snr_db:5.2f} dB | "
               f"shapes {pair.clean.shape} {pair.noisy.shape}")

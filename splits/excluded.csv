@@ -1,0 +1,12 @@
+track_id,genre,split,reason,replaced_by
+118957,Experimental,eval,excluded artist (ODOR BABY),109276
+131624,Experimental,train,excluded artist (ODOR BABY),126601
+133770,Experimental,train,excluded artist (ODOR BABY),124891
+133916,Experimental,train,excluded artist (ODOR BABY),81365
+121346,Experimental,train,excluded artist (ODOR BABY),17644
+85291,Electronic,train,partial duplicate of 85290,87643
+140623,Hip-Hop,train,same duplicate of 128441,11916
+140609,Hip-Hop,train,same duplicate of 140621,89445
+54443,International,train,same duplicate of 38353,29355
+6380,International,train,partial duplicate of 6333,142568
+145705,Pop,train,partial duplicate of 145708,19759
