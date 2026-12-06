@@ -359,6 +359,102 @@ def front_end_steps(path, title, out_file, segment_start_s=10.0, frame=12):
     plt.close(fig)
 
 
+def margin_points(p, n):
+    """Half-width of the 95% interval of a hit rate measured on n independent
+    queries, in percentage points."""
+    return 100 * 1.96 * np.sqrt(p * (1 - p) / n)
+
+
+def query_count_figures(out_dir, songs=200, seed=6314):
+    """Why the test set uses 5 queries per song: three figures."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(seed)
+    per_song = np.arange(1, 26)
+    shades = {0.5: "#0d366b", 0.8: "#3987e5", 0.95: "#86b6ef"}
+
+    # 1. Margin against the number of queries.
+    fig, ax = plt.subplots(figsize=(8, 4.2))
+    for p, color in shades.items():
+        margins = margin_points(p, songs * per_song)
+        ax.plot(per_song, margins, color=color, linewidth=2)
+        ax.text(per_song[-1] + 0.3, margins[-1], f"true hit rate {p:.0%}", color=TEXT, va="center", fontsize=9)
+    for k, y in ((5, 7.3), (10, 5.9)):
+        ax.axvline(k, color=GRID, linewidth=1.2, zorder=0)
+        ax.text(k + 0.2, y, f"{k} per song = {songs * k:,} queries\n±{margin_points(0.5, songs * k):.1f} to "
+                f"±{margin_points(0.8, songs * k):.1f} points", fontsize=8, color=TEXT_SECONDARY, va="top")
+    ax.set_xlim(1, 25)
+    ax.set_ylim(0, 7.5)
+    ax.set_xticks([1, 5, 10, 15, 20, 25], [f"{k}\n({songs * k:,})" for k in (1, 5, 10, 15, 20, 25)])
+    ax.set_xlabel(f"Queries per song (total queries per noise level, {songs} songs)")
+    ax.set_ylabel("95% margin (± percentage points)")
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.set_title("How precisely a hit rate is measured, by number of queries\n"
+                 "Halving the margin takes four times as many queries", loc="left")
+    fig.savefig(out_dir / "margin_vs_queries.png")
+    plt.close(fig)
+
+    # 2. Simulated test runs: two systems 5 points apart, measured with few or many queries.
+    runs = 20000
+    systems = {"System A (true hit rate 80%)": (0.80, BLUE), "System B (true hit rate 85%)": (0.85, ORANGE)}
+    fig, axes = plt.subplots(3, 1, figsize=(8, 7), sharex=True)
+    for ax, k in zip(axes, (1, 5, 25)):
+        n = songs * k
+        bins = np.arange(70, 95.01, 0.5)
+        for label, (p, color) in systems.items():
+            measured = 100 * rng.binomial(n, p, size=runs) / n
+            ax.hist(measured, bins=bins, color=color, alpha=0.35, linewidth=0)
+            ax.hist(measured, bins=bins, histtype="step", color=color, linewidth=1.5, label=label)
+            low, high = np.percentile(measured, [2.5, 97.5])
+            y = ax.get_ylim()[1] * (0.92 if p < 0.82 else 0.8)
+            ax.annotate("", (low, y), (high, y), arrowprops=dict(arrowstyle="<->", color=color, linewidth=1.2,
+                                                                 shrinkA=0, shrinkB=0))
+        a, b = (100 * rng.binomial(n, p, size=runs) / n for p, _ in systems.values())
+        ax.set_title(f"{k} quer{'y' if k == 1 else 'ies'} per song ({n:,} queries): "
+                     f"margin ±{margin_points(0.8, n):.1f} points; the measured gap is reversed or zero "
+                     f"in {np.mean(b <= a):.1%} of runs", loc="left", fontsize=10)
+        ax.set_yticks([])
+        ax.spines["left"].set_visible(False)
+    axes[-1].set_xlabel("Measured hit rate (%) in one simulated test run")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.04), ncol=2, fontsize=9)
+    fig.suptitle(f"{runs:,} simulated test runs per system: where one run's result can land.\n"
+                 "Arrows: the middle 95% of runs (the margin on each side of the true value)",
+                 x=0.01, ha="left", fontsize=11)
+    fig.savefig(out_dir / "simulated_runs_two_systems.png")
+    plt.close(fig)
+
+    # 3. Songs differ in difficulty: queries from one song succeed or fail together.
+    # Illustrative assumption: per-song hit rates spread around 80% (Beta 4 : 1),
+    # some songs near 100%, a few hard ones near 50% or below.
+    alpha, beta = 4.0, 1.0
+    margins_independent = margin_points(0.8, songs * per_song)
+    margins_songs = []
+    for k in per_song:
+        song_rates = rng.beta(alpha, beta, size=(4000, songs))
+        measured = rng.binomial(k, song_rates).sum(axis=1) / (songs * k)
+        margins_songs.append(100 * 1.96 * measured.std())
+    fig, ax = plt.subplots(figsize=(8, 4.2))
+    ax.plot(per_song, margins_independent, color=BLUE, linewidth=2)
+    ax.text(25.3, margins_independent[-1], "formula: every query\nindependent", fontsize=9, va="center")
+    ax.plot(per_song, margins_songs, color=ORANGE, linewidth=2)
+    ax.text(25.3, margins_songs[-1], "songs differ in\ndifficulty (simulated)", fontsize=9, va="center")
+    floor = 100 * 1.96 * np.sqrt(alpha * beta / ((alpha + beta) ** 2 * (alpha + beta + 1)) / songs)
+    ax.axhline(floor, color=TEXT, linewidth=1, linestyle="--")
+    ax.text(1.2, floor + 0.15, f"floor set by having only {songs} songs: ±{floor:.1f} points", fontsize=8)
+    ax.axvline(5, color=GRID, linewidth=1.2, zorder=0)
+    ax.set_xlim(1, 25)
+    ax.set_ylim(0, 6.5)
+    ax.set_xlabel("Queries per song")
+    ax.set_ylabel("95% margin (± percentage points)")
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.set_title("Why many queries per song stop helping\nTrue hit rate 80%; past ~5 per song the margin "
+                 "barely moves, because the songs themselves are the limit", loc="left")
+    fig.savefig(out_dir / "same_song_effect.png")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     import pandas as pd
 
@@ -370,3 +466,5 @@ if __name__ == "__main__":
     front_end_steps(DATA_DIR / example["path"], f"track {example['track_id']} ({example['genre']})",
                     out_dir / "front_end_steps.png")
     print(f"wrote {out_dir / 'front_end_steps.png'}")
+    query_count_figures(ROOT / "figures" / "test_queries")
+    print(f"wrote {ROOT / 'figures' / 'test_queries'}")

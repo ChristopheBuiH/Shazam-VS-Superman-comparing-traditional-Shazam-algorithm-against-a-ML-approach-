@@ -35,6 +35,8 @@ python segment_selector.py # prints a few clean/noisy training examples
 python duplicate_check.py  # flags duplicate releases among the 1,000 songs (duplicate_check/, figures/duplicate_check/)
 python duplicate_check.py --before-cleanup  # score histogram of the sample before the swaps
 python plots.py            # draws the front end step by step (figures/front_end/)
+python queries.py val      # validation queries: 5 per song x (clean, 10, 5, 0 dB) -> queries/val.csv
+python evaluate.py shazam val  # Shazam baseline on the validation queries (results/, figures/shazam/)
 ```
 
 `data/` is not in git (see `.gitignore`): run `download_data.py` to get it.
@@ -46,6 +48,28 @@ of every `same`/`partial`/`unsure` pair (the copy in train if the other is in va
 every track by an artist in `EXCLUDED_ARTISTS` for the next unused track of the same genre,
 and logs the swaps in `splits/excluded.csv`. Rerun `duplicate_check.py` afterwards to check
 the replacements.
+
+## Neural fingerprint (training on an AMD GPU)
+
+Training uses DirectML, which needs Python 3.12, in a second environment, also in the parent folder:
+
+```
+py -3.12 -m venv ..\.venv-dml
+..\.venv-dml\Scripts\activate
+pip install -r requirements-dml.txt
+
+python train.py run1 --epochs 60                # one night: 60 epochs x 328 batches, validation after every epoch
+python train.py run2 --epochs 50 --snr-min -5   # same protocol, harder training noise (-5 to 10 dB)
+python train.py run1 --resume                   # continue after an interruption
+python plots_training.py results/cnn_runs/run1  # redraw a run's dashboard by hand
+python plots_runs.py                            # slide figures comparing the runs and Shazam (figures/cnn_runs/)
+python plots_cnn.py                             # explanatory figures of the model's components (figures/cnn/)
+```
+
+`model.py` is the encoder and projection head (Chang et al. 2021), `train.py` the training and
+validation loop. Each run writes `results/cnn_runs/<name>/`: `config.json`, `steps.csv`, `epochs.csv`,
+`train.log`, `dashboard.png`, `val_queries_best.csv` and `checkpoints/`. The checkpoints (`*.pt`,
+about 1 GB per run) are not in git; the model kept so far is `results/cnn_runs/run1/checkpoints/best.pt`.
 
 `features.py` is the front end shared by both systems: 8 kHz audio -> Hamming-windowed
 STFT -> 256-band log-mel spectrogram (300-4000 Hz, 80 dB range), 256x32 for a 1 s segment.

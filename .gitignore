@@ -11,3 +11,6 @@ duplicate_check/**/*.mp3
 
 # IDE settings
 .idea/
+
+# Model checkpoints: about 1 GB per training run, kept locally
+*.pt

@@ -74,16 +74,17 @@ class SegmentSelector:
             self._cache[relative_path] = load_audio(DATA_DIR / relative_path)
         return self._cache[relative_path]
 
-    def _random_segments(self, table, starts_within):
-        """Pick a random row of table, a random window of its audio, and one
-        segment per draw of a start inside the first `starts_within` samples of
-        that window. Retries until no segment is silent.
+    def _random_segments(self, table, starts_within, row_index=None):
+        """Pick a random row of table (or row `row_index`), a random window of
+        its audio, and one segment per draw of a start inside the first
+        `starts_within` samples of that window. Retries until no segment is
+        silent.
 
         Returns (row, absolute starts, segments).
         """
         window = starts_within + SEGMENT_SAMPLES
         for _ in range(MAX_ATTEMPTS):
-            row = table.iloc[self.rng.integers(len(table))]
+            row = table.iloc[self.rng.integers(len(table)) if row_index is None else row_index]
             audio = self._load(row["path"])
             window_start = self.rng.integers(len(audio) - window + 1)
             starts = window_start + self.rng.integers(starts_within + 1, size=2)
@@ -92,9 +93,15 @@ class SegmentSelector:
                 return row, starts, segments
         raise RuntimeError(f"no non-silent segment found in {MAX_ATTEMPTS} attempts")
 
-    def sample(self):
+    def preload(self):
+        """Decode every song and noise clip of the split now rather than on first use."""
+        for path in [*self.songs["path"], *self.noises["path"]]:
+            self._load(path)
+
+    def sample(self, song_index=None):
+        """One clean/noisy pair, from a random song or from row `song_index` of the split."""
         song, (start, noisy_start), (clean, shifted) = self._random_segments(
-            self.songs, WINDOW_SAMPLES - SEGMENT_SAMPLES)
+            self.songs, WINDOW_SAMPLES - SEGMENT_SAMPLES, song_index)
         noise_row, (noise_start, _), (noise, _) = self._random_segments(self.noises, 0)
         snr_db = float(self.rng.uniform(*self.snr_range_db))
         return Pair(
