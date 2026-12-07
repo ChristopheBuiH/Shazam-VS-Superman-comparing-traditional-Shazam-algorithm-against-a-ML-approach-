@@ -71,6 +71,32 @@ validation loop. Each run writes `results/cnn_runs/<name>/`: `config.json`, `ste
 `train.log`, `dashboard.png`, `val_queries_best.csv` and `checkpoints/`. The checkpoints (`*.pt`,
 about 1 GB per run) are not in git; the model kept so far is `results/cnn_runs/run1/checkpoints/best.pt`.
 
+## Measuring both systems, tuning Shazam, and the validation analysis
+
+`evaluate.py` measures any system the same way on a query set: recall@1, position accuracy and recall@5 per noise level (95% Wilson intervals), latency per query on the CPU, and index size. The evaluation split is refused: it is run once, at the end.
+
+```
+python queries.py val_hard               # harder set: the validation excerpts and noise at -5 and -10 dB
+python evaluate.py shazam val            # Shazam with the frozen parameters (peak box ±2 x ±4)
+python evaluate.py shazam_untuned val    # Shazam with its initial peak box (±5 x ±8)
+python evaluate.py shazam val_hard       # any system on the harder set
+python tune_shazam.py                    # the parameter sweep (results/shazam_tuning/tuning.csv)
+python plots_tuning.py                   # sweep, latency, harder-query and noise-type figures
+python plots_discussion.py               # training vs. the paper, chance matches, position errors (figures/discussion/)
+python burstiness_test.py                # test 1: does bursty noise favour Shazam? (results/burstiness/)
+```
+
+In the DirectML environment (they load the CNN; `cnn_index.py` is its index and search):
+
+```
+python evaluate.py cnn val run1          # the CNN, best checkpoint of a run, 1 CPU thread
+python evaluate.py cnn val run1 6        # same with 6 threads
+python evaluate.py cnn val_hard run2     # on the harder set
+python distractors.py                    # test 2: 0, 500 or 2,000 distractor songs added to the index (results/distractors/)
+```
+
+`distractors.py` picks 2,000 unused FMA-small tracks (`splits/distractors.csv`) and caches their fingerprints and embeddings in `data/cache/distractors/` (about 0.5 GB, not in git).
+
 `features.py` is the front end shared by both systems: 8 kHz audio -> Hamming-windowed
 STFT -> 256-band log-mel spectrogram (300-4000 Hz, 80 dB range), 256x32 for a 1 s segment.
 

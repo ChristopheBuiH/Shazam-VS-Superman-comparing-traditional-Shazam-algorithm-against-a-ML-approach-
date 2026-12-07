@@ -1,0 +1,101 @@
+group,noise_category,band,Shazam (untuned),"Shazam (tuned, ±2 × ±4)",CNN run 1,CNN run 2,queries
+Animals,cat,"10, 5 and 0 dB",100.0,100.0,100.0,100.0,30
+Animals,cat,−5 and −10 dB,95.0,100.0,85.0,90.0,20
+Animals,cow,"10, 5 and 0 dB",85.7,95.2,95.2,95.2,21
+Animals,cow,−5 and −10 dB,64.3,78.6,64.3,64.3,14
+Animals,crow,"10, 5 and 0 dB",93.9,100.0,100.0,100.0,33
+Animals,crow,−5 and −10 dB,72.7,86.4,95.5,86.4,22
+Animals,dog,"10, 5 and 0 dB",92.3,100.0,100.0,100.0,39
+Animals,dog,−5 and −10 dB,92.3,100.0,100.0,100.0,26
+Animals,frog,"10, 5 and 0 dB",96.3,100.0,100.0,100.0,27
+Animals,frog,−5 and −10 dB,77.8,88.9,83.3,88.9,18
+Animals,hen,"10, 5 and 0 dB",91.7,100.0,97.2,97.2,36
+Animals,hen,−5 and −10 dB,62.5,83.3,75.0,70.8,24
+Animals,insects,"10, 5 and 0 dB",93.3,97.8,100.0,100.0,45
+Animals,insects,−5 and −10 dB,60.0,70.0,70.0,70.0,30
+Animals,pig,"10, 5 and 0 dB",90.9,100.0,100.0,97.0,33
+Animals,pig,−5 and −10 dB,31.8,59.1,54.5,63.6,22
+Animals,rooster,"10, 5 and 0 dB",90.0,100.0,93.3,93.3,30
+Animals,rooster,−5 and −10 dB,75.0,100.0,90.0,85.0,20
+Animals,sheep,"10, 5 and 0 dB",100.0,96.3,100.0,100.0,27
+Animals,sheep,−5 and −10 dB,66.7,72.2,66.7,77.8,18
+Domestic,can_opening,"10, 5 and 0 dB",100.0,100.0,100.0,100.0,24
+Domestic,can_opening,−5 and −10 dB,75.0,93.8,87.5,100.0,16
+Domestic,clock_alarm,"10, 5 and 0 dB",88.9,92.6,100.0,96.3,27
+Domestic,clock_alarm,−5 and −10 dB,61.1,83.3,72.2,77.8,18
+Domestic,clock_tick,"10, 5 and 0 dB",100.0,100.0,95.2,95.2,21
+Domestic,clock_tick,−5 and −10 dB,42.9,57.1,64.3,64.3,14
+Domestic,door_wood_creaks,"10, 5 and 0 dB",100.0,100.0,100.0,100.0,12
+Domestic,door_wood_creaks,−5 and −10 dB,87.5,87.5,100.0,100.0,8
+Domestic,door_wood_knock,"10, 5 and 0 dB",91.7,91.7,94.4,91.7,36
+Domestic,door_wood_knock,−5 and −10 dB,62.5,87.5,83.3,87.5,24
+Domestic,glass_breaking,"10, 5 and 0 dB",87.5,87.5,95.8,95.8,24
+Domestic,glass_breaking,−5 and −10 dB,50.0,68.8,68.8,81.2,16
+Domestic,keyboard_typing,"10, 5 and 0 dB",85.2,100.0,100.0,100.0,27
+Domestic,keyboard_typing,−5 and −10 dB,44.4,72.2,61.1,66.7,18
+Domestic,mouse_click,"10, 5 and 0 dB",81.0,90.5,90.5,90.5,21
+Domestic,mouse_click,−5 and −10 dB,50.0,71.4,85.7,85.7,14
+Domestic,vacuum_cleaner,"10, 5 and 0 dB",63.3,76.7,73.3,66.7,30
+Domestic,vacuum_cleaner,−5 and −10 dB,15.0,15.0,10.0,15.0,20
+Domestic,washing_machine,"10, 5 and 0 dB",85.7,95.2,95.2,95.2,42
+Domestic,washing_machine,−5 and −10 dB,57.1,57.1,53.6,57.1,28
+"Human, non-speech",breathing,"10, 5 and 0 dB",89.7,100.0,94.9,94.9,39
+"Human, non-speech",breathing,−5 and −10 dB,50.0,61.5,65.4,76.9,26
+"Human, non-speech",brushing_teeth,"10, 5 and 0 dB",83.3,100.0,100.0,100.0,36
+"Human, non-speech",brushing_teeth,−5 and −10 dB,58.3,87.5,83.3,83.3,24
+"Human, non-speech",clapping,"10, 5 and 0 dB",53.3,70.0,90.0,80.0,30
+"Human, non-speech",clapping,−5 and −10 dB,20.0,25.0,25.0,35.0,20
+"Human, non-speech",coughing,"10, 5 and 0 dB",86.7,90.0,93.3,93.3,30
+"Human, non-speech",coughing,−5 and −10 dB,70.0,80.0,85.0,85.0,20
+"Human, non-speech",crying_baby,"10, 5 and 0 dB",85.7,100.0,100.0,100.0,21
+"Human, non-speech",crying_baby,−5 and −10 dB,57.1,71.4,85.7,78.6,14
+"Human, non-speech",drinking_sipping,"10, 5 and 0 dB",66.7,77.8,88.9,88.9,9
+"Human, non-speech",drinking_sipping,−5 and −10 dB,50.0,66.7,66.7,66.7,6
+"Human, non-speech",footsteps,"10, 5 and 0 dB",80.0,80.0,80.0,80.0,15
+"Human, non-speech",footsteps,−5 and −10 dB,70.0,50.0,70.0,80.0,10
+"Human, non-speech",laughing,"10, 5 and 0 dB",94.4,100.0,88.9,88.9,18
+"Human, non-speech",laughing,−5 and −10 dB,58.3,83.3,75.0,75.0,12
+"Human, non-speech",sneezing,"10, 5 and 0 dB",88.9,100.0,100.0,100.0,27
+"Human, non-speech",sneezing,−5 and −10 dB,88.9,100.0,100.0,100.0,18
+"Human, non-speech",snoring,"10, 5 and 0 dB",100.0,100.0,100.0,100.0,30
+"Human, non-speech",snoring,−5 and −10 dB,65.0,80.0,90.0,85.0,20
+Natural soundscapes,chirping_birds,"10, 5 and 0 dB",100.0,95.8,100.0,100.0,24
+Natural soundscapes,chirping_birds,−5 and −10 dB,50.0,81.2,75.0,75.0,16
+Natural soundscapes,crackling_fire,"10, 5 and 0 dB",83.3,83.3,94.4,94.4,18
+Natural soundscapes,crackling_fire,−5 and −10 dB,66.7,75.0,66.7,75.0,12
+Natural soundscapes,crickets,"10, 5 and 0 dB",96.3,96.3,100.0,96.3,27
+Natural soundscapes,crickets,−5 and −10 dB,72.2,55.6,61.1,77.8,18
+Natural soundscapes,pouring_water,"10, 5 and 0 dB",79.5,94.9,97.4,97.4,39
+Natural soundscapes,pouring_water,−5 and −10 dB,42.3,73.1,65.4,76.9,26
+Natural soundscapes,rain,"10, 5 and 0 dB",69.4,94.4,91.7,91.7,36
+Natural soundscapes,rain,−5 and −10 dB,16.7,12.5,20.8,29.2,24
+Natural soundscapes,sea_waves,"10, 5 and 0 dB",75.0,79.2,97.9,95.8,48
+Natural soundscapes,sea_waves,−5 and −10 dB,9.4,18.8,21.9,25.0,32
+Natural soundscapes,thunderstorm,"10, 5 and 0 dB",92.6,100.0,96.3,100.0,27
+Natural soundscapes,thunderstorm,−5 and −10 dB,88.9,88.9,66.7,72.2,18
+Natural soundscapes,toilet_flush,"10, 5 and 0 dB",81.5,98.1,92.6,92.6,54
+Natural soundscapes,toilet_flush,−5 and −10 dB,22.2,52.8,30.6,38.9,36
+Natural soundscapes,water_drops,"10, 5 and 0 dB",100.0,100.0,100.0,100.0,36
+Natural soundscapes,water_drops,−5 and −10 dB,100.0,100.0,100.0,100.0,24
+Natural soundscapes,wind,"10, 5 and 0 dB",97.4,100.0,100.0,100.0,39
+Natural soundscapes,wind,−5 and −10 dB,92.3,92.3,88.5,92.3,26
+Urban,airplane,"10, 5 and 0 dB",88.9,96.3,88.9,92.6,27
+Urban,airplane,−5 and −10 dB,22.2,33.3,38.9,33.3,18
+Urban,car_horn,"10, 5 and 0 dB",90.0,93.3,93.3,96.7,30
+Urban,car_horn,−5 and −10 dB,75.0,85.0,75.0,85.0,20
+Urban,chainsaw,"10, 5 and 0 dB",87.5,100.0,87.5,89.6,48
+Urban,chainsaw,−5 and −10 dB,15.6,46.9,28.1,28.1,32
+Urban,church_bells,"10, 5 and 0 dB",52.4,85.7,71.4,71.4,21
+Urban,church_bells,−5 and −10 dB,7.1,50.0,7.1,0.0,14
+Urban,engine,"10, 5 and 0 dB",73.3,77.8,86.7,88.9,45
+Urban,engine,−5 and −10 dB,23.3,30.0,43.3,40.0,30
+Urban,fireworks,"10, 5 and 0 dB",100.0,100.0,100.0,100.0,24
+Urban,fireworks,−5 and −10 dB,75.0,93.8,100.0,93.8,16
+Urban,hand_saw,"10, 5 and 0 dB",48.5,78.8,78.8,81.8,33
+Urban,hand_saw,−5 and −10 dB,0.0,18.2,18.2,18.2,22
+Urban,helicopter,"10, 5 and 0 dB",83.3,90.0,93.3,86.7,30
+Urban,helicopter,−5 and −10 dB,60.0,65.0,55.0,60.0,20
+Urban,siren,"10, 5 and 0 dB",81.0,95.2,85.7,85.7,21
+Urban,siren,−5 and −10 dB,42.9,57.1,57.1,50.0,14
+Urban,train,"10, 5 and 0 dB",72.7,81.8,87.9,90.9,33
+Urban,train,−5 and −10 dB,27.3,31.8,31.8,31.8,22

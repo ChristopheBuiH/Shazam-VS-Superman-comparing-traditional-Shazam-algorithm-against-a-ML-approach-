@@ -12,7 +12,10 @@ right answer; load_query() rebuilds the audio. Validation queries use the
 validation songs and noise; evaluation queries (built once, at the end) use the
 evaluation songs and the test noise.
 
-    python queries.py val     -> queries/val.csv
+    python queries.py val       -> queries/val.csv
+    python queries.py val_hard  -> queries/val_hard.csv: the same excerpts and noise at
+                                   HARD_SNR_LEVELS_DB (added 2026-12-06, descriptive only:
+                                   nothing is chosen from it)
 """
 import sys
 from functools import lru_cache
@@ -30,6 +33,7 @@ NOISE_FOR = {"val": "noise_val", "eval": "noise_test"}
 QUERIES_PER_SONG = 5
 QUERY_SECONDS = 1.0
 SNR_LEVELS_DB = [np.nan, 10.0, 5.0, 0.0]  # NaN: clean query
+HARD_SNR_LEVELS_DB = [-5.0, -10.0]
 SEED = 6314
 MAX_ATTEMPTS = 50
 
@@ -75,6 +79,17 @@ def build_queries(split):
     return pd.DataFrame(rows)
 
 
+def build_harder(split):
+    """The excerpts of <split>.csv with the same noise piece, mixed at HARD_SNR_LEVELS_DB.
+    New query ids (0, 1, ...); excerpt_id is kept, so queries can be matched across files."""
+    base = load_queries(split)
+    base = base[base["snr_db"].isna()].drop(columns="query_id")  # one row per excerpt
+    table = pd.concat([base.assign(snr_db=snr_db) for snr_db in HARD_SNR_LEVELS_DB])
+    table = table.sort_values(["excerpt_id", "snr_db"], ascending=[True, False], ignore_index=True)
+    table.insert(0, "query_id", np.arange(len(table)))
+    return table
+
+
 def load_query(row):
     """The audio of one query, rebuilt from its recipe."""
     start = round(row["start_s"] * SAMPLE_RATE)
@@ -91,15 +106,16 @@ def load_queries(split):
     path = QUERIES_DIR / f"{split}.csv"
     if not path.exists():
         QUERIES_DIR.mkdir(exist_ok=True)
-        build_queries(split).to_csv(path, index=False)
+        table = build_harder(split.removesuffix("_hard")) if split.endswith("_hard") else build_queries(split)
+        table.to_csv(path, index=False)
     return pd.read_csv(path)
 
 
 if __name__ == "__main__":
     split = sys.argv[1] if len(sys.argv) > 1 else "val"
-    if split == "eval":
+    if split.startswith("eval"):
         raise SystemExit("evaluation queries are built once, after every choice is final: "
                          "call build_queries('eval') deliberately")
     table = load_queries(split)
     print(f"queries/{split}.csv: {len(table)} queries = {table['excerpt_id'].nunique()} excerpts x "
-          f"{len(SNR_LEVELS_DB)} SNR levels, {table['track_id'].nunique()} songs")
+          f"{table['snr_db'].nunique(dropna=False)} SNR levels, {table['track_id'].nunique()} songs")

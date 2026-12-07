@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent
 RUNS = ROOT / "results" / "cnn_runs"
 OUT_DIR = ROOT / "figures" / "cnn_runs"
 SHAZAM = "#8a8984"
+SHAZAM_TUNED = "#4d4c48"
 LIGHT = {"run1": "#9cc3ee", "run2": "#f5b08f"}  # training curves, lighter than validation
 COLOR = {"run1": BLUE, "run2": ORANGE}
 LABEL = {"run1": "Run 1", "run2": "Run 2"}
@@ -33,8 +34,9 @@ def load(name):
     return pd.read_csv(RUNS / name / "epochs.csv"), pd.read_csv(RUNS / name / "steps.csv")
 
 
-def shazam_summary():
-    table = pd.read_csv(ROOT / "results" / "shazam_val_summary.csv")
+def shazam_summary(name="shazam_untuned"):
+    """Shazam's validation summary: untuned (initial values, as during training) or tuned ("shazam")."""
+    table = pd.read_csv(ROOT / "results" / f"{name}_val_summary.csv")
     return table.assign(name=table["snr"].str.replace(" ", "")).set_index("name")
 
 
@@ -176,16 +178,19 @@ def validation_figure(names, out):
 
 # ---------- best epoch against Shazam ----------
 
-def comparison_figure(names, out):
+def comparison_figure(names, out, with_tuned=False):
     shazam = shazam_summary()
+    tuned = shazam_summary("shazam") if with_tuned else None
     tops = {name: best(load(name)[0]) for name in names}
     keys = [("clean", "Clean")] + SNRS
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.2), layout="constrained")
-    width = 0.8 / (1 + len(names))
+    width = 0.8 / (1 + len(names) + with_tuned)
     for ax, (metric, shazam_column, title) in zip(axes, [
             ("recall1", "recall_at_1", "a. Recall@1: right song ranked first (%)"),
             ("position", "position_accuracy", "b. Position: right song and start within ±0.5 s (%)")]):
         systems = [("Shazam (untuned)", SHAZAM, [shazam.loc[k, shazam_column] for k, _ in keys])]
+        if with_tuned:
+            systems.append(("Shazam (tuned, ±2 × ±4)", SHAZAM_TUNED, [tuned.loc[k, shazam_column] for k, _ in keys]))
         systems += [(f"CNN {LABEL[n].lower()}, epoch {int(t['epoch'])}", COLOR[n], [t[f'{metric}_{k}'] for k, _ in keys])
                     for n, t in tops.items()]
         for i, (label, color, values) in enumerate(systems):
@@ -197,9 +202,42 @@ def comparison_figure(names, out):
                         ecolor=TEXT, elinewidth=0.9, capsize=2, zorder=3)
             for xi, v, high in zip(x, values, highs):
                 ax.text(xi, 100 * high + 0.8, "100" if v >= 0.9995 else f"{100 * v:.1f}", ha="center", va="bottom",
-                        fontsize=9 if len(systems) > 2 else 10, color=TEXT)
+                        fontsize=(7.5 if len(systems) > 3 else 9) if len(systems) > 2 else 10, color=TEXT)
         ax.set_xticks(np.arange(len(keys)), [k for _, k in keys])
         ax.set_ylim(50, 106)
+        _style(ax, title, xlabel="Noise level of the query (500 queries each)")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside upper center", ncol=len(labels), frameon=False)
+    _save(fig, out)
+
+
+def comparison_to_minus10(out):
+    """Both runs against both Shazams from clean queries down to -10 dB: the validation queries
+    plus the harder set, every number from evaluate.py's summaries (same queries for all)."""
+    systems = [("shazam_untuned", "Shazam (untuned)", SHAZAM), ("shazam", "Shazam (tuned, ±2 × ±4)", SHAZAM_TUNED),
+               ("cnn_run1", "CNN run 1, epoch 59", COLOR["run1"]), ("cnn_run2", "CNN run 2, epoch 48", COLOR["run2"])]
+    keys = ["clean", "10 dB", "5 dB", "0 dB", "-5 dB", "-10 dB"]
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2), layout="constrained")
+    width = 0.8 / len(systems)
+    for ax, (column, title) in zip(axes, [("recall_at_1", "a. Recall@1: right song ranked first (%)"),
+                                          ("position_accuracy", "b. Position: right song and start within ±0.5 s (%)")]):
+        for i, (name, label, color) in enumerate(systems):
+            table = pd.concat([pd.read_csv(ROOT / "results" / f"{name}_val_summary.csv"),
+                               pd.read_csv(ROOT / "results" / f"{name}_val_hard_summary.csv")]).set_index("snr").loc[keys]
+            values = table[column].to_numpy()
+            x = np.arange(len(keys)) + (i - (len(systems) - 1) / 2) * width
+            lows, highs = zip(*(wilson(v) for v in values))
+            ax.bar(x, 100 * values, width * 0.92, color=color, label=label, zorder=2)
+            ax.errorbar(x, 100 * values, yerr=np.clip([100 * (values - np.array(lows)), 100 * (np.array(highs) - values)], 0, None),
+                        fmt="none", ecolor=TEXT, elinewidth=0.8, capsize=1.5, zorder=3)
+            for xi, v in zip(x, values):
+                ax.text(xi, 2, "100" if v >= 0.9995 else f"{100 * v:.0f}", ha="center", va="bottom", fontsize=6.5,
+                        color="white", rotation=90)
+        ax.axvspan(3.5, 5.5, color=GRID, alpha=0.45, zorder=0)
+        ax.text(4.5, 101, "harder set", ha="center", va="bottom", fontsize=9, color=TEXT_SECONDARY)
+        ax.set_xticks(np.arange(len(keys)), ["Clean"] + [k.replace("-", "−") for k in keys[1:]])
+        ax.set_xlim(-0.5, 5.5)
+        ax.set_ylim(0, 108)
         _style(ax, title, xlabel="Noise level of the query (500 queries each)")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside upper center", ncol=len(labels), frameon=False)
@@ -265,6 +303,10 @@ def main():
     batch_figure("run2", "run2_2_batch.png", reference="run1")
     validation_figure(["run1", "run2"], "run2_3_validation.png")
     comparison_figure(["run1", "run2"], "run2_4_all_vs_shazam.png")
+    if (ROOT / "results" / "shazam_val_summary.csv").exists():
+        comparison_figure(["run1", "run2"], "run2_5_all_vs_both_shazams.png", with_tuned=True)
+    if (ROOT / "results" / "shazam_val_hard_summary.csv").exists():
+        comparison_to_minus10("run2_6_all_vs_both_shazams_to_minus10.png")
 
 
 if __name__ == "__main__":

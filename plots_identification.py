@@ -7,7 +7,7 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 from plots import BLUE, GRID, ORANGE, SEQUENTIAL, TEXT, TEXT_SECONDARY, _frequency_axis, plt
 
 FAINT = "#b5b3ad"
-SNR_ORDER = ["0 dB", "5 dB", "10 dB", "clean"]
+SNR_ORDER = ["-10 dB", "-5 dB", "0 dB", "5 dB", "10 dB", "clean"]
 # ESC-50 class numbers 0-49 come in five groups of ten.
 ESC50_GROUPS = ["Animals", "Natural soundscapes", "Human, non-speech", "Domestic", "Urban"]
 
@@ -249,7 +249,7 @@ def _ordered(summary):
     return summary.set_index("snr").loc[[s for s in SNR_ORDER if s in set(summary["snr"])]]
 
 
-def identification_results(results, summary, info, name, out_dir, split):
+def identification_results(results, summary, info, name, out_dir, split, stage_names=None, score_kind="matches"):
     out_dir.mkdir(parents=True, exist_ok=True)
     summary = _ordered(summary)
     x = np.arange(len(summary))
@@ -262,7 +262,8 @@ def identification_results(results, summary, info, name, out_dir, split):
             ("position_accuracy", "position_low", "position_high", "Right song and start within ±0.5 s", ORANGE,
              0.04)):
         y = 100 * summary[column]
-        err = [100 * (summary[column] - summary[low]), 100 * (summary[high] - summary[column])]
+        # Clipped at 0: at 100% the Wilson bound can land a rounding error below the rate.
+        err = [100 * (summary[column] - summary[low]).clip(lower=0), 100 * (summary[high] - summary[column]).clip(lower=0)]
         ax.errorbar(x + dx, y, yerr=err, color=color, linewidth=2, marker="o", markersize=7, capsize=4, label=label)
         for xi, yi in zip(x + dx, y):
             ax.text(xi + (0.08 if color == BLUE else 0.08), yi - (3.5 if color == ORANGE else -1.5), f"{yi:.1f}",
@@ -270,7 +271,7 @@ def identification_results(results, summary, info, name, out_dir, split):
     ax.axhline(100 / info["songs"], color=TEXT_SECONDARY, linewidth=1, linestyle=":")
     ax.text(x[-1], 100 / info["songs"] + 1.5, f"random guess: {100 / info['songs']:.0f}%", ha="right", fontsize=8,
             color=TEXT_SECONDARY)
-    ax.set_xticks(x, [labels[s] for s in summary.index])
+    ax.set_xticks(x, [labels.get(s, s) for s in summary.index])
     ax.set_xlabel("Signal-to-noise ratio of the query (more noise to the left)")
     ax.set_ylabel("Queries (%)")
     ax.set_ylim(0, 105)
@@ -284,8 +285,12 @@ def identification_results(results, summary, info, name, out_dir, split):
 
     # 2. Scores: right song against best wrong song, per noise level.
     fig, axes = plt.subplots(1, len(summary), figsize=(13, 4), sharey=True, layout="constrained")
-    top = int(np.percentile(results["true_score"], 99)) + 2
-    bins = np.arange(0, top + 1) - 0.5
+    if score_kind == "matches":
+        top = int(np.percentile(results["true_score"], 99)) + 2
+        bins = np.arange(0, top + 1) - 0.5
+    else:  # cosine similarity
+        top = 1.0
+        bins = np.linspace(min(results["best_wrong_score"].min(), results["true_score"].min()), 1.0, 41)
     for ax, snr in zip(axes, summary.index):
         group = results[results["snr_db"].fillna(np.inf).map(lambda v: "clean" if np.isinf(v) else f"{v:g} dB")
                         == snr]
@@ -293,15 +298,22 @@ def identification_results(results, summary, info, name, out_dir, split):
         ax.hist(group["best_wrong_score"].clip(upper=top), bins=bins, histtype="step", color=ORANGE, linewidth=1.6,
                 label="best wrong song")
         ax.set_title(f"{snr}: wrong answer in {100 * (1 - group['hit'].mean()):.1f}%\n"
-                     f"median score of the right song: {group['true_score'].median():.0f}", loc="left", fontsize=10)
+                     f"median score of the right song: {group['true_score'].median():{'.0f' if score_kind == 'matches' else '.2f'}}",
+                     loc="left", fontsize=10)
         ax.grid(axis="y", color=GRID, linewidth=0.8)
         ax.set_axisbelow(True)
     axes[0].set_ylabel("Queries")
     axes[-1].legend(frameon=False, loc="upper right")
-    fig.supxlabel("Score = matching hashes at the song's best offset (the answer is the highest-scoring song)",
-                  fontsize=10, color=TEXT_SECONDARY)
-    fig.suptitle("Why noise causes errors: the right song's score falls towards the level of chance matches "
-                 "with other songs (always ≤ ~10)", x=0.01, ha="left", fontsize=11)
+    if score_kind == "matches":
+        fig.supxlabel("Score = matching hashes at the song's best offset (the answer is the highest-scoring song)",
+                      fontsize=10, color=TEXT_SECONDARY)
+        fig.suptitle("Why noise causes errors: the right song's score falls towards the level of chance matches "
+                     "with other songs (always ≤ ~10)", x=0.01, ha="left", fontsize=11)
+    else:
+        fig.supxlabel("Score = cosine similarity of the query to the song's closest indexed segment "
+                      "(the answer is the highest-scoring song)", fontsize=10, color=TEXT_SECONDARY)
+        fig.suptitle(f"{name}: with more noise the right song's similarity falls towards that of the best wrong song",
+                     x=0.01, ha="left", fontsize=11)
     fig.savefig(out_dir / f"match_scores_{split}.png")
     plt.close(fig)
 
@@ -338,13 +350,15 @@ def identification_results(results, summary, info, name, out_dir, split):
     axes[0].hist(total_ms, bins=60, color=BLUE)
     for q, style in ((0.5, "--"), (0.95, ":")):
         axes[0].axvline(total_ms.quantile(q), color=TEXT, linestyle=style, linewidth=1)
-        axes[0].text(total_ms.quantile(q), 0.97, f" {'median' if q == 0.5 else '95th pct.'} "
+        axes[0].text(total_ms.quantile(q), 0.97 if q == 0.5 else 0.89, f" {'median' if q == 0.5 else '95th pct.'} "
                      f"{total_ms.quantile(q):.1f} ms", transform=axes[0].get_xaxis_transform(), va="top", fontsize=8)
     axes[0].set_xlabel("Time per query, audio to ranking (ms)")
     axes[0].set_ylabel("Queries")
-    axes[0].set_title("Latency per query (one CPU core, MP3 decoding not counted)", loc="left")
-    stages = {"Front end (log-mel)": "time_front_end_s", "Peaks and hashes": "time_fingerprint_s",
-              "Search in the index": "time_search_s"}
+    threads = int(info.get("threads", 1))
+    axes[0].set_title(f"Latency per query ({'one CPU thread' if threads == 1 else f'{threads} CPU threads'}, "
+                      "MP3 decoding not counted)", loc="left")
+    stage_names = stage_names or ("Front end (log-mel)", "Peaks and hashes", "Search in the index")
+    stages = dict(zip(stage_names, ("time_front_end_s", "time_fingerprint_s", "time_search_s")))
     medians = [1000 * results[c].median() for c in stages.values()]
     axes[1].barh(np.arange(3), medians, color=[BLUE, ORANGE, TEXT_SECONDARY], height=0.55)
     for i, m in enumerate(medians):

@@ -1,0 +1,12 @@
+,value
+songs,100
+audio_s,2998.706875
+build_s,87.43173129996285
+memory_bytes,3011892
+run,run2
+epoch,48
+INDEX_HOP_S,0.5
+EMBEDDING_DIM,128
+threads,1
+model_bytes,58650624
+segments_per_s,1.9465056917242036

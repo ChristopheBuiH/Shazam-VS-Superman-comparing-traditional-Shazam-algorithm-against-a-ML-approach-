@@ -22,10 +22,13 @@ import numpy as np
 
 from features import HOP, N_MELS, SAMPLE_RATE, log_mel
 
-# ---- parameters (initial values, not tuned) ----
+# ---- parameters ----
+# Frozen 2026-12-06 after the validation sweep (tune_shazam.py): only the peak box
+# changed, from ±5 frames x ±8 bands (initial values) to ±2 x ±4. The other values are
+# the initial ones, which the sweep found best or equal.
 # Peak picking
-PEAK_TIME_RADIUS = 5  # frames (32 ms each): a peak is the maximum of ±5 frames ...
-PEAK_FREQ_RADIUS = 8  # ... and ±8 mel bands around it
+PEAK_TIME_RADIUS = 2  # frames (32 ms each): a peak is the maximum of ±2 frames ...
+PEAK_FREQ_RADIUS = 4  # ... and ±4 mel bands around it
 PEAK_RANGE_DB = 50.0  # and at most 50 dB below the loudest point of the spectrogram
 # Pairing: target zone of each anchor
 TARGET_MIN_DT = 1  # frames after the anchor
