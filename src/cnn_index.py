@@ -19,7 +19,7 @@ import torch
 from features import SAMPLE_RATE, log_mel
 from model import EMBEDDING_DIM, FingerprintEncoder
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 INDEX_HOP_S = 0.5  # as in the paper and in train.py
 SEGMENT_SAMPLES = SAMPLE_RATE  # 1 s
 EMBED_BATCH = 64

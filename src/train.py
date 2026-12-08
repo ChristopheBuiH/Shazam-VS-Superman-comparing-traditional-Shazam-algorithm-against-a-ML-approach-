@@ -1,9 +1,9 @@
 """Train the neural fingerprint (model.py) and validate it after every epoch.
 
-    python train.py run1 --epochs 60         new run
-    python train.py run1 --resume            continue after an interruption
-    python train.py smoke --epochs 2 --steps 20   quick check of the whole loop
-    python train.py run2 --epochs 50 --snr-min -5   harder training noise (-5 to 10 dB)
+    python src/train.py run1 --epochs 60         new run
+    python src/train.py run1 --resume            continue after an interruption
+    python src/train.py smoke --epochs 2 --steps 20   quick check of the whole loop
+    python src/train.py run2 --epochs 50 --snr-min -5   harder training noise (-5 to 10 dB)
 
 Protocol (decided 2026-12-06, see report_notes/decisions_handout.md):
   Training pairs: segment_selector.py, as in Chang et al. (2021) section 3.2
@@ -56,7 +56,7 @@ from model import TEMPERATURE, FingerprintEncoder, nt_xent
 from queries import load_queries, load_query
 from segment_selector import DEFAULT_SNR_RANGE_DB, SAMPLE_RATE, SEGMENT_SAMPLES, SegmentSelector
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 RUNS_DIR = ROOT / "results" / "cnn_runs"
 CACHE_FILE = ROOT / "data" / "cache" / "cnn_validation_v1.npz"
 

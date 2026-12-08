@@ -16,7 +16,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 LOG = REPO / "results" / "cnn_runs" / "run1" / "train.log"
 STALE_S = 15 * 60
-COMMAND = [sys.executable, "-u", "-W", "ignore", "train.py", "run2", "--epochs", "50", "--snr-min", "-5"]
+COMMAND = [sys.executable, "-u", "-W", "ignore", "src/train.py", "run2", "--epochs", "50", "--snr-min", "-5"]
 
 
 def say(text):

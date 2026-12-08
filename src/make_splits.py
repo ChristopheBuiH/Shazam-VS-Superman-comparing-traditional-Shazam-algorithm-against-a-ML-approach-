@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 ESC_DIR = ROOT / "data" / "ESC-50-master"
 SPLITS_DIR = ROOT / "splits"
 

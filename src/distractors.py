@@ -10,7 +10,7 @@ genres, so every prefix is genre-balanced. No evaluation song is touched.
 The same 3,000 queries (validation and harder set) are run against each index with
 untuned and tuned Shazam and CNN runs 1 and 2. Accuracy only; nothing is timed.
 
-    python distractors.py   (in .venv-dml: needs torch)
+    python src/distractors.py   (in .venv-dml: needs torch)
         -> splits/distractors.csv
            data/cache/distractors/   (fingerprints and embeddings of the distractors)
            results/distractors/summary.csv, results/distractors/queries.csv
@@ -31,7 +31,7 @@ from model import FingerprintEncoder
 from queries import load_queries, load_query
 from segment_selector import DATA_DIR, load_audio
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "data" / "cache" / "distractors"
 OUT = ROOT / "results" / "distractors"
 N_DISTRACTORS = 2000

@@ -12,8 +12,8 @@ right answer; load_query() rebuilds the audio. Validation queries use the
 validation songs and noise; evaluation queries (built once, at the end) use the
 evaluation songs and the test noise.
 
-    python queries.py val       -> queries/val.csv
-    python queries.py val_hard  -> queries/val_hard.csv: the same excerpts and noise at
+    python src/queries.py val       -> queries/val.csv
+    python src/queries.py val_hard  -> queries/val_hard.csv: the same excerpts and noise at
                                    HARD_SNR_LEVELS_DB (added 2026-12-06, descriptive only:
                                    nothing is chosen from it)
 """
@@ -26,7 +26,7 @@ import pandas as pd
 
 from segment_selector import DATA_DIR, SAMPLE_RATE, SILENCE_RMS, SPLITS_DIR, load_audio, mix_at_snr, rms
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 QUERIES_DIR = ROOT / "queries"
 
 NOISE_FOR = {"val": "noise_val", "eval": "noise_test"}

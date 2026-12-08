@@ -1,6 +1,6 @@
 """Slide figures for the two CNN training runs (results/cnn_runs/run1, run2).
 
-    python plots_runs.py   -> figures/cnn_runs/
+    python src/plots_runs.py   -> figures/cnn_runs/
 
 Everything is read from the runs' epochs.csv / steps.csv and from Shazam's
 validation summary: the same 2,000 validation queries for all three systems.
@@ -14,7 +14,7 @@ import pandas as pd
 
 from plots import BLUE, GRID, ORANGE, TEXT, TEXT_SECONDARY, plt
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / "results" / "cnn_runs"
 OUT_DIR = ROOT / "figures" / "cnn_runs"
 SHAZAM = "#8a8984"

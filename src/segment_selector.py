@@ -14,7 +14,7 @@ import pandas as pd
 import soundfile as sf
 import soxr
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 SPLITS_DIR = ROOT / "splits"
 

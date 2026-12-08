@@ -1,6 +1,6 @@
 """Training dashboard: redrawn by train.py after every epoch, from the run's CSV files.
 
-    python plots_training.py results/cnn_runs/run1     (redraw by hand)
+    python src/plots_training.py results/cnn_runs/run1     (redraw by hand)
 
 Eight panels, x axis in epochs:
   loss (training, smoothed, and validation), validation recall@1 and position
@@ -19,7 +19,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 TRAIN, VAL = "#257de0", "#f47230"
 SNR_COLORS = {"clean": "#257de0", "10dB": "#f47230", "5dB": "#00b894", "0dB": "#6a4ce2"}
 SHAZAM_SNR = {"clean": "clean", "10 dB": "10dB", "5 dB": "5dB", "0 dB": "0dB"}

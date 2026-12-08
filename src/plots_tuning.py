@@ -1,6 +1,6 @@
 """Figures for the Shazam sweep (tune_shazam.py) and the latency / memory comparison.
 
-    python plots_tuning.py   -> figures/shazam_tuning/
+    python src/plots_tuning.py   -> figures/shazam_tuning/
 """
 from pathlib import Path
 
@@ -9,7 +9,7 @@ import pandas as pd
 
 from plots import BLUE, GRID, ORANGE, TEXT, TEXT_SECONDARY, plt
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "figures" / "shazam_tuning"
 FAINT = "#b5b3ad"
 

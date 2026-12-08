@@ -1,10 +1,10 @@
 """Run one identification system on a query set and measure it.
 
-    python evaluate.py shazam val
-    python evaluate.py cnn val run1      # the neural fingerprint, best checkpoint of a run
-    python evaluate.py cnn val run1 6    # same, with 6 CPU threads instead of 1
-    python evaluate.py shazam_untuned val  # Shazam with its initial peak box (before tuning)
-    python evaluate.py shazam val_hard   # the harder queries (-5 and -10 dB), same songs indexed
+    python src/evaluate.py shazam val
+    python src/evaluate.py cnn val run1      # the neural fingerprint, best checkpoint of a run
+    python src/evaluate.py cnn val run1 6    # same, with 6 CPU threads instead of 1
+    python src/evaluate.py shazam_untuned val  # Shazam with its initial peak box (before tuning)
+    python src/evaluate.py shazam val_hard   # the harder queries (-5 and -10 dB), same songs indexed
 
 Protocol:
   - The index holds the clean, whole songs of the split (validation: the 100
@@ -33,7 +33,7 @@ import pandas as pd
 
 from queries import cached_audio, load_queries, load_query
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = ROOT / "results"
 POSITION_TOLERANCE_S = 0.5
 WARM_UP = 5

@@ -3,7 +3,7 @@
 Illustration only: the parameters in shazam.py are not changed. Some panels
 try other values temporarily to show the trade-off they control.
 
-    python plots_shazam_parameters.py   -> figures/shazam/parameters/
+    python src/plots_shazam_parameters.py   -> figures/shazam/parameters/
 
 Measures used (on one excerpt per validation song, 100 excerpts):
   - peak survival: share of the peaks of the clean excerpt that are still
@@ -24,7 +24,7 @@ from plots import BLUE, GRID, ORANGE, SEQUENTIAL, TEXT, TEXT_SECONDARY, _frequen
 from queries import load_queries, load_query
 from segment_selector import DATA_DIR, SAMPLE_RATE, SPLITS_DIR, load_audio
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "figures" / "shazam" / "parameters"
 FAINT = "#b5b3ad"
 DARK = "#0d366b"

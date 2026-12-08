@@ -4,7 +4,7 @@ Illustration only: nothing here trains the model. Panels marked "illustrative"
 use made-up numbers to show a mechanism; the others use real audio, the real
 untrained model or its exact layer sizes.
 
-    python plots_cnn.py   -> figures/cnn/
+    python src/plots_cnn.py   -> figures/cnn/
 """
 from pathlib import Path
 
@@ -19,7 +19,7 @@ from plots import BLUE, GRID, ORANGE, SEQUENTIAL, TEXT, TEXT_SECONDARY, _frequen
 from queries import load_queries, load_query
 from segment_selector import SAMPLE_RATE, SegmentSelector
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "figures" / "cnn"
 FAINT = "#b5b3ad"
 DARK = "#0d366b"

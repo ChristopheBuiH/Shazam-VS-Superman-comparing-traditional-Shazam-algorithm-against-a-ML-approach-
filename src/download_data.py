@@ -9,7 +9,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
 # name: (url, sha1 published by the dataset authors or None, extracted folder)
 DATASETS = {

@@ -2,7 +2,7 @@
 finds the position in the song more often. Everything is read from existing results
 (validation and harder query sets); the position check also reads the validation songs.
 
-    python plots_discussion.py   -> figures/discussion/, results/position_errors.csv
+    python src/plots_discussion.py   -> figures/discussion/, results/position_errors.csv
 """
 from functools import lru_cache
 from pathlib import Path
@@ -12,7 +12,7 @@ import pandas as pd
 
 from plots import BLUE, GRID, ORANGE, TEXT, TEXT_SECONDARY, plt
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "figures" / "discussion"
 SHAZAM, SHAZAM_TUNED, FAINT = "#8a8984", "#4d4c48", "#b5b3ad"
 FAR_S = 1.0  # a position error above this means another moment of the song, not a neighbouring index point

@@ -24,7 +24,7 @@ from features import SAMPLE_RATE, log_mel
 from segment_selector import load_audio, mix_at_snr
 from verify_data import fma_relative_path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 SPLITS_DIR = ROOT / "splits"
 OUT_DIR = ROOT / "duplicate_check"

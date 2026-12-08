@@ -7,7 +7,7 @@ configuration combining each group's best values (best = highest mean recall@1
 at 5 and 0 dB). The values in shazam.py are not changed here: what to freeze
 is decided afterwards.
 
-    python tune_shazam.py           -> results/shazam_tuning/tuning.csv
+    python src/tune_shazam.py           -> results/shazam_tuning/tuning.csv
                                        (configurations already in the file are skipped)
 """
 import itertools
@@ -21,7 +21,7 @@ import evaluate
 import queries as query_module
 import shazam
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "shazam_tuning" / "tuning.csv"
 
 GROUPS = {

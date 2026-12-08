@@ -14,7 +14,7 @@ the steadiest third (Fisher exact test on that 2x2 table). Primary comparison: t
 Shazam against run 2 at -5/-10 dB. Queries of one excerpt share their noise, so they are
 not fully independent: the p-values are somewhat optimistic.
 
-    python burstiness_test.py   -> results/burstiness/, figures/discussion/burstiness_test.png
+    python src/burstiness_test.py   -> results/burstiness/, figures/discussion/burstiness_test.png
 """
 from math import comb
 from pathlib import Path
@@ -25,7 +25,7 @@ import pandas as pd
 from queries import cached_audio, load_queries
 from segment_selector import SAMPLE_RATE, mix_at_snr, rms
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "burstiness"
 FRAMES = 32
 LOUDEST = 8
