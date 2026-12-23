@@ -14,6 +14,14 @@ untuned and tuned Shazam and CNN runs 1 and 2. Accuracy only; nothing is timed.
         -> splits/distractors.csv
            data/cache/distractors/   (fingerprints and embeddings of the distractors)
            results/distractors/summary.csv, results/distractors/queries.csv
+
+One more CNN run, on the same distractors and queries (added 2026-12-09 for the retraining
+plan; the results above are not touched):
+
+    python src/distractors.py cnn run3 [threads]
+        -> data/cache/distractors/cnn_run3/chunk_XX.npz   (its embeddings, 250 songs per chunk:
+                                                          an interrupted run resumes at the next chunk)
+           results/distractors/run3/summary.csv, results/distractors/run3/queries.csv
 """
 import sys
 import time
@@ -249,6 +257,86 @@ def main():
     print(summary.to_string(), flush=True)
 
 
+def summarize(results):
+    results = results.copy()
+    results["snr"] = results["snr_db"].map(lambda v: "clean" if np.isnan(v) else f"{v:g} dB")
+    return (results.groupby(["system", "distractors", "snr"])
+            .agg(queries=("hit", "size"), recall_at_1=("hit", "mean"), position_accuracy=("position_hit", "mean"),
+                 recall_at_5=("rank_of_true", lambda r: (r <= 5).mean()),
+                 true_score_median=("true_score", "median"), best_wrong_median=("best_wrong_score", "median"))
+            .reset_index())
+
+
+def embed_songs(model, audios):
+    """Embeddings of every 1 s segment (every INDEX_HOP_S) of each song."""
+    hop = int(INDEX_HOP_S * SAMPLE_RATE)
+    out = []
+    with torch.no_grad():
+        for audio in audios:
+            starts = range(0, len(audio) - SEGMENT_SAMPLES + 1, hop)
+            segments = torch.from_numpy(np.stack([log_mel(audio[s : s + SEGMENT_SAMPLES]) for s in starts])[:, None])
+            out.append(model(segments).numpy().astype(np.float32))
+    return out
+
+
+def cnn_only(run, threads=THREADS):
+    """Test 2 for one more CNN run, on the same distractors and the same 3,000 queries.
+
+    Interruptible: the distractor embeddings are cached in chunks of CHUNK songs; a rerun skips
+    the chunks already saved. The results are written at the end, atomically."""
+    torch.set_num_threads(int(threads))
+    table = choose()
+    model = FingerprintEncoder()
+    model.load_state_dict(torch.load(checkpoint_path(run), map_location="cpu", weights_only=False)["model"])
+    model.eval()
+    cache = CACHE / f"cnn_{run}"
+    cache.mkdir(parents=True, exist_ok=True)
+    start = time.time()
+    for c in range(0, len(table), CHUNK):
+        path = cache / f"chunk_{c // CHUNK:02d}.npz"
+        if path.exists():
+            continue
+        emb = embed_songs(model, [load_audio(DATA_DIR / p) for p in table["path"].iloc[c : c + CHUNK]])
+        tmp = path.with_suffix(".tmp.npz")
+        np.savez(tmp, emb=np.concatenate(emb), counts=np.array([len(e) for e in emb]))
+        tmp.replace(path)
+        print(f"{run}: distractors {min(c + CHUNK, len(table))}/{len(table)} ({(time.time() - start) / 60:.1f} min)",
+              flush=True)
+    distractors = []
+    for c in range(0, len(table), CHUNK):
+        data = dict(np.load(cache / f"chunk_{c // CHUNK:02d}.npz"))
+        ends = np.cumsum(data["counts"])
+        distractors += [data["emb"][a:b] for a, b in zip(ends - data["counts"], ends)]
+
+    val = pd.read_csv(ROOT / "splits" / "val.csv")
+    val_emb = embed_songs(model, [load_audio(DATA_DIR / p) for p in val["path"]])
+    queries = pd.concat([load_queries("val").assign(set="val"), load_queries("val_hard").assign(set="val_hard")],
+                        ignore_index=True)
+    features = np.empty((len(queries), 1, 256, 32), dtype=np.float32)
+    for i in queries.sort_values(["path", "query_id"]).index:
+        features[i, 0] = log_mel(load_query(queries.loc[i]))
+    with torch.no_grad():
+        query_emb = torch.cat([model(torch.from_numpy(features[s : s + 256])) for s in range(0, len(features), 256)]).numpy()
+    print(f"{run}: queries embedded", flush=True)
+
+    track_ids = list(val["track_id"]) + list(table["track_id"])
+    per_query = []
+    for k in SIZES:
+        r = run_cnn(query_emb, val_emb + distractors[:k], track_ids[: len(val) + k], queries)
+        per_query.append(pd.concat([queries[["query_id", "set", "excerpt_id", "track_id", "snr_db"]], r], axis=1)
+                         .assign(system=f"cnn_{run}", distractors=k))
+        print(f"cnn_{run} with {k} distractors: recall@1 {per_query[-1]['hit'].mean():.3f}", flush=True)
+    results = pd.concat(per_query, ignore_index=True)
+    out = OUT / run
+    out.mkdir(parents=True, exist_ok=True)
+    summary = summarize(results)
+    for name, frame in [("queries.csv", results), ("summary.csv", summary)]:  # summary last: it marks completion
+        tmp = out / (name + ".tmp")
+        frame.to_csv(tmp, index=False)
+        tmp.replace(out / name)
+    print(summary.to_string(), flush=True)
+
+
 def figure():
     """a, b. Recall@1 against index size, at 10/5/0 dB and at -5/-10 dB. c. At -10 dB, the right
     song's score against the best wrong song's, relative to the right song's (both systems' scales differ)."""
@@ -308,4 +396,6 @@ def figure():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 2 and sys.argv[1] == "cnn":
+        sys.exit(cnn_only(*sys.argv[2:]))
     sys.exit(main())

@@ -4,6 +4,25 @@
     python src/train.py run1 --resume            continue after an interruption
     python src/train.py smoke --epochs 2 --steps 20   quick check of the whole loop
     python src/train.py run2 --epochs 50 --snr-min -5   harder training noise (-5 to 10 dB)
+    python src/train.py run3 --epochs 100 --snr-min -5 --batch-pairs 320 --optimizer lamb --select-hard
+                                                  model A of the retraining plan (2026-12-09)
+    python src/train.py run3_triplet ... --loss triplet   model C: same, semi-hard triplet loss
+    (src/retrain.py runs A, C and their evaluation in order, and resumes after an interruption.)
+
+Retraining options (2026-12-09; the defaults reproduce runs 1 and 2):
+  --batch-pairs N   pairs per batch (2N crops). Above --chunk-pairs, the batch goes through
+                    gradient caching (Gao et al. 2021): all crops are embedded without
+                    gradients, the loss and its gradient with respect to every fingerprint
+                    are computed on the whole batch, then each chunk is embedded again and
+                    the cached gradients are backpropagated through it. Same gradient as one
+                    big batch (exact, since normalisation is per example), GPU memory of a chunk.
+  --optimizer lamb  LAMB (lamb.py), the paper's optimizer for batches of 320 crops or more.
+  --loss triplet    semi-hard triplet loss (model.py) instead of NT-Xent.
+  --select-hard     validate on the harder queries too (-5, -10 dB) and choose the kept epoch
+                    by the mean recall@1 at 10, 5, 0, -5 and -10 dB.
+  Learning rate: the paper's rule 1e-4 * (2N) / 640 for the batch size used.
+  Interruptions: last.pt is written after every epoch (atomically); --resume continues from
+  the last completed epoch, with the same batches as an uninterrupted run.
 
 Protocol (decided 2026-12-06, see report_notes/decisions_handout.md):
   Training pairs: segment_selector.py, as in Chang et al. (2021) section 3.2
@@ -52,15 +71,20 @@ import pandas as pd
 import torch
 
 from features import log_mel
-from model import TEMPERATURE, FingerprintEncoder, nt_xent
+from lamb import Lamb
+from model import LOSSES, TEMPERATURE, TRIPLET_MARGIN, FingerprintEncoder, nt_xent
 from queries import load_queries, load_query
 from segment_selector import DEFAULT_SNR_RANGE_DB, SAMPLE_RATE, SEGMENT_SAMPLES, SegmentSelector
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS_DIR = ROOT / "results" / "cnn_runs"
 CACHE_FILE = ROOT / "data" / "cache" / "cnn_validation_v1.npz"
+HARD_CACHE_FILE = ROOT / "data" / "cache" / "cnn_validation_hard_v1.npz"
 
-BATCH_PAIRS = 64
+BATCH_PAIRS = 64  # default; the validation pairs are always batched by 64 (VAL_BATCH_PAIRS)
+VAL_BATCH_PAIRS = 64
+CHUNK_PAIRS = 64  # most pairs the 4 GB GPU holds with gradients (larger batches use gradient caching)
+SELECTION_SNRS_HARD = [10.0, 5.0, 0.0, -5.0, -10.0]
 PAIRS_PER_SONG = 30  # 700 songs x 30 = 21,000 pairs = 328 batches per epoch
 LEARNING_RATE = 1e-4 * (2 * BATCH_PAIRS) / 640
 FINAL_LEARNING_RATE = 1e-7
@@ -156,7 +180,7 @@ def validation_data(log):
     log("computing validation features (once)...")
     selector = SegmentSelector("val", seed=SEED)
     selector.preload()
-    batches = song_batches(np.random.default_rng([SEED, 1]), len(selector.songs), VAL_PAIRS_PER_SONG, BATCH_PAIRS)
+    batches = song_batches(np.random.default_rng([SEED, 1]), len(selector.songs), VAL_PAIRS_PER_SONG, VAL_BATCH_PAIRS)
     pairs = [pair_features(selector, songs) for songs in batches]
 
     index, index_track, index_start, offsets = [], [], [], []
@@ -188,6 +212,29 @@ def validation_data(log):
     return data
 
 
+def add_hard_queries(val, log):
+    """Append the harder validation queries (queries/val_hard.csv, -5 and -10 dB) to the
+    validation queries, computed once and cached on disk."""
+    if HARD_CACHE_FILE.exists():
+        hard = dict(np.load(HARD_CACHE_FILE))
+        log(f"harder validation queries loaded from {HARD_CACHE_FILE.relative_to(ROOT)}")
+    else:
+        log("computing the harder validation queries' features (once)...")
+        table = load_queries("val_hard")
+        features = np.empty((len(table), 1) + val["queries"].shape[2:], dtype=np.float32)
+        for i in table.sort_values(["path", "query_id"]).index:
+            features[i, 0] = log_mel(load_query(table.loc[i]))
+        hard = {"queries": features, "query_track": table["track_id"].to_numpy(),
+                "query_start": table["start_s"].to_numpy(), "query_snr": table["snr_db"].to_numpy(dtype=float),
+                "query_id": table["query_id"].to_numpy()}
+        tmp = HARD_CACHE_FILE.with_suffix(".tmp.npz")
+        np.savez(tmp, **hard)
+        tmp.replace(HARD_CACHE_FILE)
+    for key, value in hard.items():
+        val[key] = np.concatenate([val[key], value])
+    return val
+
+
 # ---------------------------------------------------------------- measurements
 
 def batch_stats(z):
@@ -217,12 +264,16 @@ def snr_name(snr_db):
 
 
 @torch.no_grad()
-def validate(model, device, val):
+def validate(model, device, val, config):
+    """Validation metrics. The validation loss is always NT-Xent on the fixed pairs (one
+    yardstick for every run); a triplet run also reports its own loss on them."""
     model.eval()
-    losses, stats = [], []
+    losses, triplet_losses, stats = [], [], []
     for clean, noisy in zip(val["pair_clean"], val["pair_noisy"]):
         z = model(torch.from_numpy(np.concatenate([clean, noisy])).to(device))
         losses.append(nt_xent(z[: len(clean)], z[len(clean) :]).item())
+        if config.get("loss", "ntxent") == "triplet":
+            triplet_losses.append(LOSSES["triplet"](z[: len(clean)], z[len(clean) :]).item())
         stats.append(batch_stats(z.cpu()))
     index = embed(model, device, val["index"])
     queries = embed(model, device, val["queries"])
@@ -257,6 +308,8 @@ def validate(model, device, val):
         "index_mean_sim": float(np.mean(np.sum(index[a] * index[b], axis=1))),
         "effective_dims": float(eigen.sum() ** 2 / (eigen**2).sum()),
     }
+    if triplet_losses:
+        metrics["val_triplet_loss"] = float(np.mean(triplet_losses))
     snrs = per_query["snr_db"].fillna(np.inf)
     for snr_db in sorted(snrs.unique(), reverse=True):
         group = per_query[snrs == snr_db]
@@ -264,7 +317,8 @@ def validate(model, device, val):
         metrics[f"recall1_{name}"] = float(group["hit"].mean())
         metrics[f"position_{name}"] = float(group["position_hit"].mean())
         metrics[f"recall5_{name}"] = float((group["rank_of_true"] <= 5).mean())
-    metrics["selection_score"] = float(np.mean([metrics[f"recall1_{snr_name(s)}"] for s in SELECTION_SNRS]))
+    selection = config.get("selection_snrs", SELECTION_SNRS)
+    metrics["selection_score"] = float(np.mean([metrics[f"recall1_{snr_name(s)}"] for s in selection]))
     return metrics, per_query
 
 
@@ -287,9 +341,9 @@ def save(obj, path):
     tmp.replace(path)
 
 
-def learning_rate(step, total_steps, scale):
+def learning_rate(step, total_steps, scale, peak=LEARNING_RATE):
     progress = min(step / max(total_steps, 1), 1.0)
-    return scale * (FINAL_LEARNING_RATE + (LEARNING_RATE - FINAL_LEARNING_RATE) * 0.5 * (1 + math.cos(math.pi * progress)))
+    return scale * (FINAL_LEARNING_RATE + (peak - FINAL_LEARNING_RATE) * 0.5 * (1 + math.cos(math.pi * progress)))
 
 
 def git_commit():
@@ -350,10 +404,49 @@ def draw(run):
 
 # ---------------------------------------------------------------- training
 
+def compute_gradients(model, x, n_pairs, loss_fn, chunk_crops, check=None):
+    """Loss of one batch (2 * n_pairs crops: clean then noisy) and the gradients of the weights.
+
+    If the batch is larger than chunk_crops, gradient caching (Gao et al. 2021):
+      1. embed every crop without gradients, chunk by chunk (fingerprints only);
+      2. compute the loss on all fingerprints at once, and its gradient with respect to
+         each fingerprint;
+      3. embed each chunk again with gradients and backpropagate the cached fingerprint
+         gradients through it; the weight gradients add up over the chunks.
+    The result equals one backward pass over the whole batch (normalisation is per example),
+    with the GPU memory of one chunk. `check(loss_value)` runs before any backward pass.
+    Returns (fingerprints, detached; loss value).
+    """
+    if len(x) <= chunk_crops:
+        z = model(x)
+        loss = loss_fn(z[:n_pairs], z[n_pairs:])
+        value = loss.item()
+        if check:
+            check(value)
+        loss.backward()
+        return z.detach(), value
+    with torch.no_grad():
+        z_all = torch.cat([model(x[i : i + chunk_crops]) for i in range(0, len(x), chunk_crops)])
+    z_leaf = z_all.detach().requires_grad_()
+    loss = loss_fn(z_leaf[:n_pairs], z_leaf[n_pairs:])
+    value = loss.item()
+    if check:
+        check(value)
+    loss.backward()
+    cached = z_leaf.grad
+    for i in range(0, len(x), chunk_crops):
+        model(x[i : i + chunk_crops]).backward(cached[i : i + chunk_crops])
+    return z_all, value
+
+
 def train_epoch(model, optimizer, device, selector, epoch, config, state, run):
     rng = np.random.default_rng([SEED, epoch])
     selector.rng = np.random.default_rng([SEED, epoch, 1])
-    batches = song_batches(rng, len(selector.songs), PAIRS_PER_SONG, BATCH_PAIRS)[: config["steps_per_epoch"]]
+    batch_pairs = config.get("batch_pairs", BATCH_PAIRS)
+    chunk_crops = 2 * config.get("chunk_pairs", CHUNK_PAIRS)
+    loss_fn = LOSSES[config.get("loss", "ntxent")]
+    peak = config.get("learning_rate", LEARNING_RATE)
+    batches = song_batches(rng, len(selector.songs), PAIRS_PER_SONG, batch_pairs)[: config["steps_per_epoch"]]
     producer = BatchProducer(selector, batches)
     rows, waited, start = [], 0.0, time.perf_counter()
     try:
@@ -362,16 +455,17 @@ def train_epoch(model, optimizer, device, selector, epoch, config, state, run):
             got = time.perf_counter()
             wait = got - ready
             waited += wait
-            lr = learning_rate(state["step"], config["total_steps"], state["lr_scale"])
+            lr = learning_rate(state["step"], config["total_steps"], state["lr_scale"], peak)
             for group in optimizer.param_groups:
                 group["lr"] = lr
-            z = model(torch.from_numpy(np.concatenate([clean, noisy])).to(device))
-            loss = nt_xent(z[: len(clean)], z[len(clean) :])
-            loss_value = loss.item()
-            if not math.isfinite(loss_value):
-                raise NonFiniteLoss(f"loss {loss_value} at epoch {epoch}, step {state['step']}")
+
+            def check(value):
+                if not math.isfinite(value):
+                    raise NonFiniteLoss(f"loss {value} at epoch {epoch}, step {state['step']}")
+
             optimizer.zero_grad()
-            loss.backward()
+            x = torch.from_numpy(np.concatenate([clean, noisy])).to(device)
+            z, loss_value = compute_gradients(model, x, len(clean), loss_fn, chunk_crops, check)
             grad_norm = torch.sqrt(sum((p.grad**2).sum() for p in model.parameters() if p.grad is not None)).item()
             optimizer.step()
             pos, hardest, top1 = batch_stats(z.detach().cpu())
@@ -400,6 +494,14 @@ def main():
     parser.add_argument("--snr-min", type=float, default=DEFAULT_SNR_RANGE_DB[0],
                         help="lowest training SNR in dB (default %(default)g; the highest stays "
                              f"{DEFAULT_SNR_RANGE_DB[1]:g})")
+    parser.add_argument("--batch-pairs", type=int, default=BATCH_PAIRS,
+                        help="pairs per batch (default %(default)s); above --chunk-pairs, gradient caching")
+    parser.add_argument("--chunk-pairs", type=int, default=CHUNK_PAIRS,
+                        help="pairs embedded with gradients at once (default %(default)s, the 4 GB GPU's limit)")
+    parser.add_argument("--optimizer", choices=["adam", "lamb"], default="adam")
+    parser.add_argument("--loss", choices=sorted(LOSSES), default="ntxent")
+    parser.add_argument("--select-hard", action="store_true",
+                        help="validate on the harder queries too and select on 10/5/0/-5/-10 dB")
     args = parser.parse_args()
 
     run_dir = RUNS_DIR / args.name
@@ -415,27 +517,45 @@ def main():
     else:
         snr_range_db = (args.snr_min, DEFAULT_SNR_RANGE_DB[1])
     selector = SegmentSelector("train", snr_range_db=snr_range_db, seed=SEED)
-    full_steps = len(selector.songs) * PAIRS_PER_SONG // BATCH_PAIRS
     if not args.resume:
+        if args.batch_pairs % args.chunk_pairs:
+            raise SystemExit("--batch-pairs must be a multiple of --chunk-pairs")
+        full_steps = len(selector.songs) * PAIRS_PER_SONG // args.batch_pairs
         steps = min(args.steps or full_steps, full_steps)
+        selection_snrs = SELECTION_SNRS_HARD if args.select_hard else SELECTION_SNRS
         config = {
             "name": args.name, "started": f"{datetime.now():%Y-%m-%d %H:%M}", "git_commit": git_commit(),
             "device": device_name, "torch": torch.__version__, "python": sys.version.split()[0],
             "epochs": args.epochs, "steps_per_epoch": steps, "total_steps": args.epochs * steps,
-            "batch_pairs": BATCH_PAIRS, "pairs_per_song_per_epoch": PAIRS_PER_SONG,
-            "train_songs": len(selector.songs), "optimizer": "Adam", "learning_rate": LEARNING_RATE,
+            "batch_pairs": args.batch_pairs, "chunk_pairs": args.chunk_pairs,
+            "gradient_caching": args.batch_pairs > args.chunk_pairs,
+            "pairs_per_song_per_epoch": PAIRS_PER_SONG, "train_songs": len(selector.songs),
+            "optimizer": args.optimizer, "learning_rate": 1e-4 * (2 * args.batch_pairs) / 640,
             "final_learning_rate": FINAL_LEARNING_RATE, "schedule": "cosine, no warm-up",
-            "temperature": TEMPERATURE, "snr_range_db": list(selector.snr_range_db),
+            "loss": args.loss, "temperature": TEMPERATURE if args.loss == "ntxent" else None,
+            "triplet_margin": TRIPLET_MARGIN if args.loss == "triplet" else None,
+            "snr_range_db": list(selector.snr_range_db),
             "val_pairs_per_song": VAL_PAIRS_PER_SONG, "index_hop_s": INDEX_HOP_S,
-            "selection": f"mean recall@1 at {SELECTION_SNRS} dB", "seed": SEED,
+            "validate_hard": args.select_hard, "selection_snrs": selection_snrs,
+            "selection": f"mean recall@1 at {selection_snrs} dB", "seed": SEED,
         }
         (run_dir / "config.json").write_text(json.dumps(config, indent=2))
+    batch_pairs = config.get("batch_pairs", BATCH_PAIRS)
+    full_steps = len(selector.songs) * PAIRS_PER_SONG // batch_pairs
+    peak = config.get("learning_rate", LEARNING_RATE)
+    loss_name = config.get("loss", "ntxent")
     run.log(f"run {args.name} on {device_name}: {config['epochs']} epochs x {config['steps_per_epoch']} steps, "
-            f"{BATCH_PAIRS} pairs per batch, learning rate {LEARNING_RATE:.1e} -> {FINAL_LEARNING_RATE:.0e}, "
-            f"training noise at {snr_range_db[0]:g} to {snr_range_db[1]:g} dB")
+            f"{batch_pairs} pairs per batch"
+            + (f" (gradient caching, chunks of {config['chunk_pairs']})" if config.get("gradient_caching") else "")
+            + f", {config.get('optimizer', 'adam')}, learning rate {peak:.1e} -> {FINAL_LEARNING_RATE:.0e}, "
+            f"loss {loss_name}, training noise at {snr_range_db[0]:g} to {snr_range_db[1]:g} dB, "
+            f"selection on {config.get('selection_snrs', SELECTION_SNRS)} dB")
 
     model = FingerprintEncoder().to(device)
-    optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE, foreach=False)
+    if config.get("optimizer", "adam").lower() == "lamb":
+        optimizer = Lamb(model.parameters(), lr=peak)
+    else:
+        optimizer = torch.optim.Adam(model.parameters(), lr=peak, foreach=False)
     last = run_dir / "checkpoints" / "last.pt"
     state = {"epoch": 0, "step": 0, "lr_scale": 1.0, "nan_restarts": 0, "best_score": -1.0, "best_epoch": 0}
 
@@ -458,12 +578,16 @@ def main():
         save_last()  # epoch 0, so a restart is always possible
 
     val = validation_data(run.log)
+    if config.get("validate_hard"):
+        val = add_hard_queries(val, run.log)
     run.log(f"validation: {val['pair_clean'].shape[0]} batches of pairs, {len(val['index'])} indexed segments, "
             f"{len(val['queries'])} queries")
     run.log("decoding the training songs and noise...")
     selector.preload()
 
-    start_loss = math.log(2 * BATCH_PAIRS - 1)
+    # Loss of an untrained model: chance for NT-Xent; about the margin for the triplet loss
+    # (all distances alike), used by the stall rule.
+    start_loss = math.log(2 * batch_pairs - 1) if loss_name == "ntxent" else TRIPLET_MARGIN
     epoch = state["epoch"] + 1
     while epoch <= config["epochs"]:
         try:
@@ -482,7 +606,7 @@ def main():
         run.append("steps.csv", rows)
 
         val_start = time.perf_counter()
-        metrics, per_query = validate(model, device, val)
+        metrics, per_query = validate(model, device, val, config)
         steps = pd.DataFrame(rows)
         row = {"epoch": epoch, "step": state["step"], "lr_end": steps["lr"].iloc[-1],
                "train_loss": steps["loss"].mean(), "train_pos_sim": steps["pos_sim"].mean(),
@@ -501,21 +625,23 @@ def main():
         save_last()
         row["best"] = improved
         run.append("epochs.csv", [row])
+        levels = [k for k in ("clean", "10dB", "5dB", "0dB", "-5dB", "-10dB") if f"recall1_{k}" in metrics]
         run.log(f"epoch {epoch} done in {(train_s + row['val_s']) / 60:.1f} min: train loss {row['train_loss']:.3f}, "
-                f"val loss {metrics['val_loss']:.3f}, recall@1 clean/10/5/0 dB "
-                + "/".join(f"{metrics[f'recall1_{k}']:.1%}" for k in ("clean", "10dB", "5dB", "0dB"))
-                + f"{'  (best)' if improved else ''}")
+                f"val loss {metrics['val_loss']:.3f}, recall@1 {'/'.join(levels)} "
+                + "/".join(f"{metrics[f'recall1_{k}']:.1%}" for k in levels)
+                + f", score {metrics['selection_score']:.1%}{'  (best)' if improved else ''}")
         draw(run)
 
         full_length = config["steps_per_epoch"] == full_steps  # not on a shortened smoke test
         if full_length and epoch == STALL_CHECK_EPOCH and row["train_loss"] > STALL_FRACTION * start_loss:
-            run.decision(epoch, f"mean training loss {row['train_loss']:.3f} > {STALL_FRACTION} x ln(2N-1) = "
-                         f"{STALL_FRACTION * start_loss:.3f}", "the loss must fall in the first epochs",
+            run.decision(epoch, f"mean training loss {row['train_loss']:.3f} > {STALL_FRACTION} x the untrained "
+                         f"loss = {STALL_FRACTION * start_loss:.3f}", "the loss must fall in the first epochs",
                          "run stopped: check for a bug before anything else")
             raise Stop("the loss is not falling")
         epoch += 1
 
-    run.log(f"finished: best epoch {state['best_epoch']}, mean recall@1 at 10/5/0 dB {state['best_score']:.1%}")
+    run.log(f"finished: best epoch {state['best_epoch']}, mean recall@1 at "
+            f"{config.get('selection_snrs', SELECTION_SNRS)} dB {state['best_score']:.1%}")
 
 
 if __name__ == "__main__":

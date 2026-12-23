@@ -1,0 +1,36 @@
+val: 3000 queries; results -> results\final_test_dryrun
+cnn_run3: index of 100 songs, 3.01 MB, built in 111 s
+cnn_run3: done in 3.0 min; recall@1 1.000 / 0.994 / 0.964 / 0.884 / 0.774 / 0.598
+cnn_run3_triplet: index of 100 songs, 3.01 MB, built in 129 s
+cnn_run3_triplet: done in 3.3 min; recall@1 1.000 / 0.994 / 0.970 / 0.908 / 0.774 / 0.610
+cnn_run1: index of 100 songs, 3.01 MB, built in 131 s
+cnn_run1: done in 3.6 min; recall@1 1.000 / 0.994 / 0.954 / 0.886 / 0.744 / 0.520
+cnn_run2: index of 100 songs, 3.01 MB, built in 149 s
+cnn_run2: done in 4.0 min; recall@1 1.000 / 0.992 / 0.950 / 0.882 / 0.750 / 0.570
+shazam: index of 100 songs, 24.05 MB, built in 9 s
+shazam: done in 0.6 min; recall@1 0.998 / 0.970 / 0.946 / 0.900 / 0.740 / 0.586
+shazam_untuned: index of 100 songs, 3.40 MB, built in 4 s
+shazam_untuned: done in 0.4 min; recall@1 0.996 / 0.944 / 0.872 / 0.758 / 0.614 / 0.442
+check cnn_run3: 0 hit and 0 position differences of 3000; largest score difference 2.3e-06
+check cnn_run3_triplet: 0 hit and 0 position differences of 3000; largest score difference 4.2e-06
+check cnn_run1: 0 hit and 0 position differences of 3000; largest score difference 1.2e-06
+check cnn_run2: 0 hit and 0 position differences of 3000; largest score difference 8.3e-07
+check shazam: 0 hit and 0 position differences of 3000; largest score difference 0.0e+00
+check shazam_untuned: 0 hit and 0 position differences of 3000; largest score difference 0.0e+00
+snr               clean  10 dB  5 dB  0 dB  -5 dB  -10 dB
+system                                                   
+cnn_run1          100.0   99.4  95.4  88.6   74.4    52.0
+cnn_run2          100.0   99.2  95.0  88.2   75.0    57.0
+cnn_run3          100.0   99.4  96.4  88.4   77.4    59.8
+cnn_run3_triplet  100.0   99.4  97.0  90.8   77.4    61.0
+shazam             99.8   97.0  94.6  90.0   74.0    58.6
+shazam_untuned     99.6   94.4  87.2  75.8   61.4    44.2
+        a_rate  b_rate  only_a  only_b       p
+level                                         
+clean    1.000   0.998       1       0  1.0000
+10 dB    0.994   0.970      14       2  0.0042
+5 dB     0.964   0.946      18       9  0.1221
+0 dB     0.884   0.900      23      31  0.3409
+-5 dB    0.774   0.740      54      37  0.0929
+-10 dB   0.598   0.586      53      47  0.6173
+figures -> figures\final_test_dryrun

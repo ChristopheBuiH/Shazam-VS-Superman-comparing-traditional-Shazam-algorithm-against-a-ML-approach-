@@ -79,3 +79,33 @@ def nt_xent(clean, noisy, temperature=TEMPERATURE):
     n = len(clean)
     targets = torch.cat([torch.arange(n, 2 * n), torch.arange(n)]).to(z.device)
     return F.cross_entropy(similarity, targets)
+
+
+TRIPLET_MARGIN = 0.4  # Chang et al.'s replication of Now Playing
+
+
+def triplet_semihard(clean, noisy, margin=TRIPLET_MARGIN):
+    """Online semi-hard triplet loss (FaceNet; Now Playing, as replicated by Chang et al.).
+
+    Every crop is an anchor, its pair the positive, and the 2N - 2 other crops of the
+    batch are the candidate negatives. Distance: squared Euclidean between unit vectors
+    (= 2 - 2 cos). For each anchor the negative is the closest one that is farther than
+    the positive (semi-hard); if there is none, the farthest of those closer than the
+    positive (as tfa.losses.TripletSemiHardLoss). Loss: mean of max(d_ap - d_an + margin, 0).
+    Masks are built by broadcasting, without in-place indexing (DirectML-friendly).
+    """
+    z = torch.cat([clean, noisy])
+    n2 = len(z)
+    distance = (2 - 2 * z @ z.T).clamp_min(0)
+    rows = torch.arange(n2, device=z.device)
+    partner = (rows + n2 // 2) % n2
+    d_ap = distance.gather(1, partner[:, None])  # (2N, 1)
+    negative = (rows[None, :] != rows[:, None]) & (rows[None, :] != partner[:, None])
+    outside = negative & (distance > d_ap)
+    farther = torch.where(outside, distance, torch.full_like(distance, 5.0)).min(1).values
+    closer = torch.where(negative & ~outside, distance, torch.full_like(distance, -1.0)).max(1).values
+    d_an = torch.where(outside.any(1), farther, closer)
+    return F.relu(d_ap.squeeze(1) - d_an + margin).mean()
+
+
+LOSSES = {"ntxent": nt_xent, "triplet": triplet_semihard}

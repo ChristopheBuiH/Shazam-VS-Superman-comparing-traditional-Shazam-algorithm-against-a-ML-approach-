@@ -1,0 +1,20 @@
+2026-12-09 17:37:00  retrain.py started
+2026-12-09 17:37:00  run3: training (new run)
+2026-12-09 18:46:08  retrain.py started
+2026-12-09 18:46:08  run3: training (resumed)
+2026-12-09 23:01:26  retrain.py started
+2026-12-09 23:01:26  run3: training (resumed)
+2026-12-10 00:10:54  retrain.py started
+2026-12-10 00:10:54  run3: training (resumed)
+2026-12-10 07:23:12  run3: training finished
+2026-12-10 07:23:12  run3: test 2 (distractors) started, 3 CPU threads
+2026-12-10 07:23:13  run3_triplet: training (new run)
+2026-12-10 17:09:54  run3_triplet: training finished
+2026-12-10 17:09:54  run3: test 2 finished
+2026-12-10 17:09:54  run3_triplet: test 2 (distractors) started, 6 CPU threads
+2026-12-10 17:26:23  run3_triplet: test 2 finished
+2026-12-10 17:26:23  run3: evaluate.py val
+2026-12-10 17:29:47  run3: evaluate.py val_hard
+2026-12-10 17:32:38  run3_triplet: evaluate.py val
+2026-12-10 17:35:59  run3_triplet: evaluate.py val_hard
+2026-12-10 17:38:51  retrain.py finished: models A and C trained and evaluated

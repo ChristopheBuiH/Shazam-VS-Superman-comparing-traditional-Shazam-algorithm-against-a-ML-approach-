@@ -1,0 +1,30 @@
+[C:\vcpkg\buildtrees\mpg123\src\-66150af195.clean\src\libmpg123\layer3.c:INT123_do_layer3():1880] error: part2_3_length (3360) too large for available bit count (3240)
+[C:\vcpkg\buildtrees\mpg123\src\-66150af195.clean\src\libmpg123\layer3.c:INT123_do_layer3():1880] error: part2_3_length (3360) too large for available bit count (3240)
+audio and query features ready in 20 s
+run1: embedded in 77 s
+run1: done in 80 s (largest |norm - 1|: 4.8e-07)
+run2: embedded in 76 s
+run2: done in 78 s (largest |norm - 1|: 4.2e-07)
+run3: embedded in 75 s
+run3: done in 77 s (largest |norm - 1|: 4.2e-07)
+run3_triplet: embedded in 75 s
+run3_triplet: done in 77 s (largest |norm - 1|: 3.6e-07)
+  check run1, 0 distractors: 0 hit mismatches of 3000; largest score difference 1.2e-06
+  check run1, 2000 distractors: 0 hit mismatches of 3000; largest score difference 1.2e-06
+  check run2, 0 distractors: 0 hit mismatches of 3000; largest score difference 1.1e-06
+  check run2, 2000 distractors: 0 hit mismatches of 3000; largest score difference 1.1e-06
+  check run3, 0 distractors: 0 hit mismatches of 3000; largest score difference 4.4e-06
+  check run3, 2000 distractors: 0 hit mismatches of 3000; largest score difference 2.5e-06
+  check run3_triplet, 0 distractors: 0 hit mismatches of 3000; largest score difference 4.2e-06
+  check run3_triplet, 2000 distractors: 0 hit mismatches of 3000; largest score difference 2.0e-06
+Traceback (most recent call last):
+  File "D:\Etudes\Concordia\COEN 6314 - Applied ML\COEN 6314 - Project\COEN 6314 - Project Workspace\Project Code\Shazam-VS-Superman-comparing-traditional-Shazam-algorithm-against-a-ML-approach-\src\embeddings.py", line 342, in <module>
+    plot()
+    ~~~~^^
+  File "D:\Etudes\Concordia\COEN 6314 - Applied ML\COEN 6314 - Project\COEN 6314 - Project Workspace\Project Code\Shazam-VS-Superman-comparing-traditional-Shazam-algorithm-against-a-ML-approach-\src\embeddings.py", line 336, in plot
+    print(summary.T.to_string(), flush=True)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2212' in position 3058: character maps to <undefined>

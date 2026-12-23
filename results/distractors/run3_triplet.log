@@ -1,0 +1,37 @@
+run3_triplet: distractors 250/2000 (1.9 min)
+run3_triplet: distractors 500/2000 (3.8 min)
+[C:\vcpkg\buildtrees\mpg123\src\-66150af195.clean\src\libmpg123\layer3.c:INT123_do_layer3():1908] error: dequantization failed!
+run3_triplet: distractors 750/2000 (5.7 min)
+run3_triplet: distractors 1000/2000 (7.6 min)
+run3_triplet: distractors 1250/2000 (9.5 min)
+run3_triplet: distractors 1500/2000 (11.4 min)
+[C:\vcpkg\buildtrees\mpg123\src\-66150af195.clean\src\libmpg123\layer3.c:INT123_do_layer3():1880] error: part2_3_length (3328) too large for available bit count (3240)
+run3_triplet: distractors 1750/2000 (13.2 min)
+run3_triplet: distractors 2000/2000 (15.2 min)
+[C:\vcpkg\buildtrees\mpg123\src\-66150af195.clean\src\libmpg123\layer3.c:INT123_do_layer3():1908] error: dequantization failed!
+[C:\vcpkg\buildtrees\mpg123\src\-66150af195.clean\src\libmpg123\layer3.c:INT123_do_layer3():1880] error: part2_3_length (3360) too large for available bit count (3240)
+[C:\vcpkg\buildtrees\mpg123\src\-66150af195.clean\src\libmpg123\layer3.c:INT123_do_layer3():1908] error: dequantization failed!
+[C:\vcpkg\buildtrees\mpg123\src\-66150af195.clean\src\libmpg123\layer3.c:INT123_do_layer3():1880] error: part2_3_length (3360) too large for available bit count (3240)
+run3_triplet: queries embedded
+cnn_run3_triplet with 0 distractors: recall@1 0.876
+cnn_run3_triplet with 500 distractors: recall@1 0.833
+cnn_run3_triplet with 2000 distractors: recall@1 0.803
+              system  distractors     snr  queries  recall_at_1  position_accuracy  recall_at_5  true_score_median  best_wrong_median
+0   cnn_run3_triplet            0  -10 dB      500        0.610              0.504        0.732           0.527407           0.456716
+1   cnn_run3_triplet            0   -5 dB      500        0.774              0.674        0.872           0.636429           0.463553
+2   cnn_run3_triplet            0    0 dB      500        0.908              0.818        0.940           0.729845           0.474015
+3   cnn_run3_triplet            0   10 dB      500        0.994              0.928        0.998           0.871223           0.481734
+4   cnn_run3_triplet            0    5 dB      500        0.970              0.888        0.984           0.810670           0.477717
+5   cnn_run3_triplet            0   clean      500        1.000              0.952        1.000           0.950947           0.489992
+6   cnn_run3_triplet          500  -10 dB      500        0.516              0.446        0.626           0.527407           0.506601
+7   cnn_run3_triplet          500   -5 dB      500        0.688              0.612        0.782           0.636429           0.517518
+8   cnn_run3_triplet          500    0 dB      500        0.856              0.782        0.910           0.729845           0.527734
+9   cnn_run3_triplet          500   10 dB      500        0.992              0.926        0.996           0.871223           0.544287
+10  cnn_run3_triplet          500    5 dB      500        0.944              0.868        0.968           0.810670           0.537127
+11  cnn_run3_triplet          500   clean      500        1.000              0.952        1.000           0.950947           0.553712
+12  cnn_run3_triplet         2000  -10 dB      500        0.452              0.402        0.554           0.527407           0.539432
+13  cnn_run3_triplet         2000   -5 dB      500        0.632              0.576        0.724           0.636429           0.548750
+14  cnn_run3_triplet         2000    0 dB      500        0.826              0.762        0.882           0.729845           0.562815
+15  cnn_run3_triplet         2000   10 dB      500        0.984              0.920        0.994           0.871223           0.581529
+16  cnn_run3_triplet         2000    5 dB      500        0.924              0.854        0.954           0.810670           0.572057
+17  cnn_run3_triplet         2000   clean      500        0.998              0.952        1.000           0.950947           0.594104

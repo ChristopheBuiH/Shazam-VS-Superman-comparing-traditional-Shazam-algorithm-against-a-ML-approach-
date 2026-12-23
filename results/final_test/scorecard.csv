@@ -1,0 +1,7 @@
+,Recall@1 mean of 6 levels,Recall@1 at −10 dB,Position mean of 6 levels,Recall@5 mean of 6 levels,Index memory (MB per hour),"Time per query (ms, median)","Index build (s, 200 songs)"
+CNN A (main),86.85,60.8,76.45,91.73,3.62,27.12,296.29
+CNN C,87.23,62.4,76.98,91.7,3.62,25.55,294.23
+CNN run 1,84.57,54.2,74.5,90.32,3.62,25.53,299.29
+CNN run 2,86.35,60.3,75.92,91.25,3.62,25.61,315.67
+"Shazam, tuned",88.13,65.5,85.2,90.17,29.63,5.87,18.12
+"Shazam, untuned",78.48,45.9,74.4,82.97,4.12,2.86,7.86
