@@ -94,8 +94,9 @@ python src/plots_cnn.py                             # explanatory figures of the
 
 `model.py` is the encoder and projection head (Chang et al. 2021), `train.py` the training and
 validation loop. Each run writes `results/cnn_runs/<name>/`: `config.json`, `steps.csv`, `epochs.csv`,
-`train.log`, `dashboard.png`, `val_queries_best.csv` and `checkpoints/`. The checkpoints (`*.pt`,
-about 1 GB per run) are not in git: the commands below that load a CNN need its run trained first.
+`train.log`, `dashboard.png`, `val_queries_best.csv` and `checkpoints/`. Each run's kept model,
+`checkpoints/best.pt` (59 MB), is in git, so the commands below that load a CNN work without training. The other
+checkpoints (`last.pt` and one every 10 epochs) are not, so `--resume` only works where the run was trained.
 The main model is run 3, `results/cnn_runs/run3/checkpoints/best.pt` (epoch 87).
 
 Runs 3 and 4 use the paper's batch size, 640 crops, on the same 4 GB GPU (gradient caching), with the LAMB

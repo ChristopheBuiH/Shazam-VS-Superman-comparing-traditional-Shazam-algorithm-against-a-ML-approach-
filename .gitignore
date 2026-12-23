@@ -12,5 +12,6 @@ duplicate_check/**/*.mp3
 # IDE settings
 .idea/
 
-# Model checkpoints: about 1 GB per training run, kept locally
+# Model checkpoints: only each run's kept model (best.pt, 59 MB) is in git
 *.pt
+!results/cnn_runs/*/checkpoints/best.pt
